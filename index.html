@@ -155,6 +155,21 @@
     .pw-wrap .input{padding-inline-end:46px}
     .pw-eye{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:none;background:none;cursor:pointer;font-size:1.15rem;color:var(--muted);border-radius:10px}
     .pw-eye:hover{background:var(--surface-2)}
+  
+    .type-pick{display:flex;gap:8px}
+    .type-pick label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border:1px solid var(--border);border-radius:12px;cursor:pointer;font-weight:700;background:var(--field)}
+    .type-pick input{accent-color:var(--primary)}
+    .buy-btn{width:100%;margin-top:6px}
+    .role-owner{background:rgba(234,179,8,.18);color:#b45309}
+    .role-admin{background:rgba(124,58,237,.15);color:#7c3aed}
+    .ord{border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px;display:grid;gap:6px;background:var(--surface-2)}
+    .ord-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+    .ord a{color:var(--primary);font-weight:700}
+    .ord-act{display:flex;gap:6px;flex-wrap:wrap}
+    .sec-h{font-weight:800;margin:14px 0 8px}
+    .mem-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px dashed var(--border);flex-wrap:wrap}
+    .mem-row .actions{display:flex;gap:6px;flex-wrap:wrap}
+    .big-box{max-width:560px}
   </style>
 </head>
 <body>
@@ -223,11 +238,53 @@
       <div class="tabs"><button id="tabLogin" class="on" onclick="setAuthMode('login')">تسجيل الدخول</button><button id="tabReg" onclick="setAuthMode('register')">حساب جديد</button></div>
       <form id="authForm" class="form-grid">
         <input id="auName" class="input" placeholder="الاسم الظاهر للناس" autocomplete="name" />
+        <div id="auTypeWrap" class="type-pick" style="display:none"><label><input type="radio" name="auType" value="buyer" checked /> 🛒 مشتري</label><label><input type="radio" name="auType" value="merchant" /> 🏪 تاجر</label></div>
         <input id="auEmail" class="input" type="email" placeholder="البريد الإلكتروني" required autocomplete="email" />
         <div class="pw-wrap"><input id="auPass" class="input" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" required minlength="6" autocomplete="current-password" /><button type="button" class="pw-eye" id="pwEye" onclick="togglePw()" aria-label="إظهار كلمة المرور" title="إظهار/إخفاء كلمة المرور"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.06-5.94M9.9 4.24A10.4 10.4 0 0 1 12 4c7 0 11 7 11 7a19.7 19.7 0 0 1-3.17 4.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg></button></div>
         <div id="auErr" class="err"></div>
         <button class="btn btn-primary" id="auSubmit" type="submit">دخول</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal: اختيار نوع الحساب -->
+  <div id="typeModal" class="modal-overlay" onclick="if(event.target === this) closeM('typeModal')">
+    <div class="modal-box">
+      <div class="modal-header"><h2>اختر نوع حسابك</h2><button class="btn btn-ghost btn-sm" onclick="closeM('typeModal')">✕</button></div>
+      <p class="muted">التاجر ينشر إعلانات ويستقبل طلبات الشراء. المشتري يتصفح ويرسل طلبات شراء فقط. لا يمكنك تغيير النوع بعد الاختيار، لكن المسؤول يستطيع تغييره لك.</p>
+      <div class="form-grid">
+        <button class="btn btn-primary" onclick="setMyTypeUI('merchant')">🏪 أنا تاجر</button>
+        <button class="btn btn-ghost" onclick="setMyTypeUI('buyer')">🛒 أنا مشتري</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: طلب شراء -->
+  <div id="buyModal" class="modal-overlay" onclick="if(event.target === this) closeM('buyModal')">
+    <div class="modal-box">
+      <div class="modal-header"><h2>🛒 طلب شراء</h2><button class="btn btn-ghost btn-sm" onclick="closeM('buyModal')">✕</button></div>
+      <div id="buyInfo" class="muted" style="margin-bottom:10px"></div>
+      <form id="buyForm" class="form-grid">
+        <input id="buyPhone" class="input" type="tel" placeholder="رقم هاتفك للتواصل (مثال: 0791234567)" required minlength="8" />
+        <textarea id="buyNote" class="input" rows="3" placeholder="ملاحظة للبائع (اختياري)"></textarea>
+        <button class="btn btn-primary" type="submit">إرسال طلب الشراء</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: الطلبات -->
+  <div id="ordersModal" class="modal-overlay" onclick="if(event.target === this) closeM('ordersModal')">
+    <div class="modal-box big-box">
+      <div class="modal-header"><h2>📦 الطلبات</h2><button class="btn btn-ghost btn-sm" onclick="closeM('ordersModal')">✕</button></div>
+      <div id="ordersBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal: لوحة الإدارة -->
+  <div id="adminModal" class="modal-overlay" onclick="if(event.target === this) closeM('adminModal')">
+    <div class="modal-box big-box">
+      <div class="modal-header"><h2>🛡️ لوحة الإدارة</h2><button class="btn btn-ghost btn-sm" onclick="closeM('adminModal')">✕</button></div>
+      <div id="adminBody"></div>
     </div>
   </div>
 
@@ -337,7 +394,13 @@
     let session = cloud.on ? null : readLS("elcarto_session", null);
     let authMode = "login", editId = null, catFilter = "all", mineOnly = false;
     const me = () => users.find(u => u.id === session) || (cloud.on && cloud.user && cloud.user.id === session ? cloud.user : null);
-    const canEdit = item => !!(me() && item && item.owner === me().id);
+    const OWNER_EMAIL = "abbasimwafaq@gmail.com";
+    cloud.admins = []; cloud.orders = []; cloud.isOwner = false; cloud.membersLoaded = false;
+    const isAdmin = () => !!(cloud.on && me() && (cloud.isOwner || cloud.admins.includes(me().id)));
+    const myType = () => { const m = users.find(u => u.id === session); return (m && m.type) || ""; };
+    const canPost = () => !cloud.on || isAdmin() || myType() === "merchant";
+    const isMine = item => !!(me() && item && item.owner === me().id);
+    const canEdit = item => isMine(item) || isAdmin();
     const escH = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     function toast(msg, type) {
       const t = document.getElementById("toast"); t.textContent = msg; t.className = "toast show" + (type === "err" ? " err" : "");
@@ -371,6 +434,7 @@
       document.getElementById("pwEye").innerHTML = EYE_SHUT;
       document.getElementById("auName").style.display = reg ? "" : "none";
       document.getElementById("auName").required = reg;
+      document.getElementById("auTypeWrap").style.display = (reg && cloud.on) ? "" : "none";
       document.getElementById("auSubmit").textContent = reg ? "إنشاء الحساب" : "دخول";
       document.getElementById("tabLogin").classList.toggle("on", !reg); document.getElementById("tabReg").classList.toggle("on", reg);
       document.getElementById("auErr").textContent = "";
@@ -407,18 +471,19 @@
       if (pw.length < 6) return err("كلمة المرور قصيرة (6 أحرف على الأقل).");
       if (authMode === "register" && name.length < 2) return err("اكتب اسماً ظاهراً (حرفان على الأقل).");
       const old = findLegacy(email);
+      const type = old ? "merchant" : ((document.querySelector('input[name="auType"]:checked') || {}).value || "buyer");
       if (cloud.on) {
         let moved = 0;
         try {
           if (authMode === "register") {
             if (old && !(await legacyOk(old, pw))) return goLogin(email, "هذا الحساب قديم ومسجّل على هذا الجهاز. سجّل الدخول بكلمة مروره القديمة وسيتحوّل تلقائياً إلى حساب أونلاين.");
-            await cloud.auth("register", old ? old.name : name, email, pw);
+            await cloud.auth("register", old ? old.name : name, email, pw, type);
             if (old) moved = migrateLegacyAds(old);
           } else {
             try { await cloud.auth("login", name, email, pw); }
             catch (ex) {
               if (old && ["auth/user-not-found", "auth/invalid-credential"].includes(ex.code) && await legacyOk(old, pw)) {
-                await cloud.auth("register", old.name, email, pw); moved = migrateLegacyAds(old);
+                await cloud.auth("register", old.name, email, pw, "merchant"); moved = migrateLegacyAds(old);
               } else throw ex;
             }
           }
@@ -443,15 +508,24 @@
       e.target.reset(); closeAuth(); renderUser(); renderListings(); toast("أهلاً " + me().name + " 👋");
     });
     function logout() { if (cloud.on) cloud.out(); session = null; localStorage.removeItem("elcarto_session"); mineOnly = false; renderUser(); renderListings(); toast("تم تسجيل الخروج"); }
+    function roleBadge() {
+      if (!cloud.on || !me()) return "";
+      if (cloud.isOwner) return `<span class="pill role-owner">👑 المسؤول</span>`;
+      if (isAdmin()) return `<span class="pill role-admin">🛡️ مسؤول</span>`;
+      const t = myType();
+      return t === "merchant" ? `<span class="pill">🏪 تاجر</span>` : t === "buyer" ? `<span class="pill">🛒 مشتري</span>` : "";
+    }
     function renderUser() {
       const u = me();
+      const newN = (cloud.on && u) ? cloud.orders.filter(o => o.sellerId === u.id && o.status === "new").length : 0;
       document.getElementById("userArea").innerHTML = u
-        ? `<span class="actions"><span class="pill" style="padding:8px 14px;font-size:.85rem">👤 ${escH(u.name)}</span><button class="btn btn-ghost btn-sm" onclick="logout()">خروج</button></span>`
+        ? `<span class="actions"><span class="pill" style="padding:8px 14px;font-size:.85rem">👤 ${escH(u.name)}</span>${roleBadge()}${cloud.on ? `<button class="btn btn-ghost btn-sm" onclick="openOrders()">📦 الطلبات${newN ? " (" + newN + ")" : ""}</button>` : ""}${isAdmin() ? `<button class="btn btn-ghost btn-sm" onclick="openAdmin()">🛡️ الإدارة</button>` : ""}<button class="btn btn-ghost btn-sm" onclick="logout()">خروج</button></span>`
         : `<button class="btn btn-ghost" onclick="openAuth('login')">🔐 تسجيل الدخول</button>`;
     }
 
     function openAddModal(id) {
       if (!me()) { toast("سجّل الدخول أولاً لتتمكن من النشر", "err"); return openAuth("login"); }
+      if (typeof id !== "number" && !canPost()) return needType();
       editId = typeof id === "number" ? id : null;
       const it = editId ? listings.find(l => l.id === editId) : null;
       if (editId && !canEdit(it)) { editId = null; return toast("لا يمكنك تعديل إعلان لا تملكه", "err"); }
@@ -480,7 +554,7 @@
         cats.map(c => `<button class="fchip ${catFilter === c && !mineOnly ? "on" : ""}" onclick="setCat(this.dataset.c)" data-c="${escH(c)}">${escH(c)}</button>`).join("") +
         (me() ? `<button class="fchip ${mineOnly ? "on" : ""}" onclick="setMine()">⭐ إعلاناتي</button>` : "");
       const filtered = listings.filter(item =>
-        (catFilter === "all" || item.cat === catFilter) && (!mineOnly || canEdit(item)) &&
+        (catFilter === "all" || item.cat === catFilter) && (!mineOnly || isMine(item)) &&
         (!q || item.title.toLowerCase().includes(q) || item.cat.toLowerCase().includes(q) || item.city.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q)));
       document.getElementById("countBadge").textContent = `${filtered.length} إعلان`;
       document.getElementById("stAds").textContent = listings.length; document.getElementById("stUsers").textContent = users.length; document.getElementById("stOnline").textContent = cloud.on ? cloud.onlineCount : (me() ? 1 : 0); document.getElementById("stCats").textContent = cats.length;
@@ -494,6 +568,7 @@
           <div class="listing-meta">📍 ${escH(item.city)}</div>
           <div class="muted">${escH(item.desc)}</div>
           <div class="owner-line"><i>${escH(ownerOf(item).charAt(0))}</i> ${escH(ownerOf(item))}</div>
+          ${(cloud.on && !isMine(item)) ? `<button class="btn btn-primary btn-sm buy-btn" onclick="openBuy(${item.id})">🛒 اشترِ الآن</button>` : ""}
           ${canEdit(item) ? `<div class="owner-tools"><button class="btn btn-ghost btn-sm" onclick="openAddModal(${item.id})">✏️ تعديل</button><button class="btn btn-ghost btn-sm" onclick="openCamera(${item.id})">📷 صورة</button><button class="btn btn-ghost btn-sm" onclick="pickFile(${item.id})">🖼️ معرض</button><button class="btn btn-danger btn-sm" onclick="deleteListing(${item.id})">🗑️ حذف</button></div>` : ""}
           <a class="listing-link" href="#listing-${item.id}" onclick="focusListing(${item.id}); return false;">🔗 رابط الإعلان</a>
         </article>`).join("") || `<div class="muted">لا توجد إعلانات مطابقة.</div>`;
@@ -511,6 +586,7 @@
     document.getElementById("addForm").addEventListener("submit", e => {
       e.preventDefault();
       if (!me()) return openAuth("login");
+      if (!editId && !canPost()) return needType();
       const f = { title: titleInput.value.trim(), cat: catInput.value, price: Number(priceInput.value), city: cityInput.value.trim(), desc: descInput.value.trim() };
       if (editId) {
         const it = listings.find(l => l.id === editId);
@@ -2371,6 +2447,91 @@ ${String(local.text || '').slice(0, 1200)}`;
     renderChat();
   </script>
   <script>
+    /* ===== الطلبات + الأدوار + لوحة الإدارة ===== */
+    const openM = id => document.getElementById(id).classList.add("open");
+    const closeM = id => document.getElementById(id).classList.remove("open");
+    function needType() {
+      if (!myType()) { openM("typeModal"); return; }
+      toast("حسابك حساب مشتري. النشر متاح للتجار فقط، تواصل مع المسؤول إن أردت التحويل إلى تاجر.", "err");
+    }
+    function setMyTypeUI(t) {
+      if (!cloud.setMyType) return toast("الخدمة غير جاهزة بعد", "err");
+      cloud.setMyType(t).then(() => { closeM("typeModal"); toast(t === "merchant" ? "تم تفعيل حساب التاجر 🏪" : "تم تفعيل حساب المشتري 🛒"); }).catch(() => toast("تعذّر حفظ نوع الحساب", "err"));
+    }
+    let buyId = null;
+    function openBuy(id) {
+      if (!me()) { toast("سجّل الدخول أولاً لإتمام الشراء", "err"); return openAuth("login"); }
+      const it = listings.find(l => l.id === id);
+      if (!it) return;
+      if (isMine(it)) return toast("هذا إعلانك أنت", "err");
+      if (!it.owner) return toast("لا يمكن الشراء من هذا الإعلان", "err");
+      buyId = id;
+      document.getElementById("buyInfo").innerHTML = `<b>${escH(it.title)}</b> — ${Number(it.price).toLocaleString()} د.أ — 📍 ${escH(it.city)}`;
+      document.getElementById("buyForm").reset();
+      openM("buyModal");
+    }
+    document.getElementById("buyForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const it = listings.find(l => l.id === buyId);
+      if (!it || !me() || !cloud.addOrder) return;
+      const phone = document.getElementById("buyPhone").value.trim();
+      if (phone.replace(/\D/g, "").length < 8) return toast("اكتب رقم هاتف صحيح", "err");
+      try {
+        await cloud.addOrder({ listingId: it.id, listingTitle: it.title, price: Number(it.price), sellerId: it.owner, buyerId: me().id, buyerName: me().name, phone, note: document.getElementById("buyNote").value.trim(), status: "new", createdAt: Date.now() });
+        closeM("buyModal"); toast("تم إرسال طلب الشراء ✅ سيتواصل معك البائع على رقمك");
+      } catch (ex) { toast("تعذّر إرسال الطلب، حاول مرة أخرى", "err"); }
+    });
+    const ST = { new: "🕓 قيد الانتظار", accepted: "✅ مقبول", rejected: "❌ مرفوض" };
+    function orderCard(o, who, act) {
+      const tel = String(o.phone || "").replace(/[^\d+]/g, "");
+      return `<div class="ord"><div class="ord-top"><b>${escH(o.listingTitle)}</b><span class="pill">${ST[o.status] || ""}</span></div>
+        <div class="muted">${Number(o.price).toLocaleString()} د.أ — ${new Date(o.createdAt || Date.now()).toLocaleDateString("ar")}</div>
+        ${who === "buyer" ? `<div>👤 المشتري: ${escH(o.buyerName)} — 📞 <a href="tel:${escH(tel)}">${escH(o.phone)}</a></div>` : ""}
+        ${o.note ? `<div class="muted">📝 ${escH(o.note)}</div>` : ""}
+        ${act && o.status === "new" ? `<div class="ord-act"><button class="btn btn-primary btn-sm" onclick="setOrder('${escH(o.id)}','accepted')">قبول</button><button class="btn btn-danger btn-sm" onclick="setOrder('${escH(o.id)}','rejected')">رفض</button></div>` : ""}</div>`;
+    }
+    function setOrder(id, st) { if (cloud.setOrderStatus) cloud.setOrderStatus(id, st).catch(() => toast("تعذّر تحديث الطلب", "err")); }
+    function renderOrders() {
+      const box = document.getElementById("ordersBody"); if (!box) return;
+      const u = me(); if (!u) { box.innerHTML = `<div class="muted">سجّل الدخول لعرض طلباتك.</div>`; return; }
+      const incoming = cloud.orders.filter(o => o.sellerId === u.id), mine = cloud.orders.filter(o => o.buyerId === u.id);
+      box.innerHTML = `<div class="sec-h">📥 طلبات واردة على إعلاناتي (${incoming.length})</div>` + (incoming.map(o => orderCard(o, "buyer", true)).join("") || `<div class="muted">لا توجد طلبات واردة.</div>`) +
+        `<div class="sec-h">🛒 طلباتي كمشتري (${mine.length})</div>` + (mine.map(o => orderCard(o, "seller", false)).join("") || `<div class="muted">لم ترسل أي طلب شراء بعد.</div>`);
+      if (document.getElementById("adminModal").classList.contains("open")) renderAdmin();
+    }
+    function openOrders() { renderOrders(); openM("ordersModal"); }
+    /* لوحة الإدارة */
+    let adminQ = "";
+    function renderAdmin() {
+      const box = document.getElementById("adminBody"); if (!box) return;
+      if (!isAdmin()) { box.innerHTML = `<div class="muted">هذه الصفحة للمسؤولين فقط.</div>`; return; }
+      const q = adminQ.trim().toLowerCase();
+      const list = users.filter(m => !q || String(m.name).toLowerCase().includes(q));
+      const meId = me().id;
+      box.innerHTML = `<div class="stats" style="margin-bottom:10px"><span class="pill">👥 ${users.length} عضو</span> <span class="pill">🏪 ${users.filter(m => m.type === "merchant").length} تاجر</span> <span class="pill">🛡️ ${cloud.admins.length + (cloud.isOwner && !cloud.admins.includes(meId) ? 1 : 0)} مسؤول</span> <span class="pill">📦 ${cloud.orders.length} طلب</span></div>
+        <input class="input" id="adminSearch" placeholder="ابحث عن عضو بالاسم" value="${escH(adminQ)}" oninput="adminQ=this.value;renderAdmin();document.getElementById('adminSearch').focus()" />
+        <div class="sec-h">الأعضاء</div>` +
+        (list.map(m => {
+          const adm = cloud.admins.includes(m.id), self = m.id === meId;
+          return `<div class="mem-row"><div><b>${escH(m.name)}</b> ${self ? '<span class="pill">أنت</span>' : ""} ${m.type === "merchant" ? '<span class="pill">🏪 تاجر</span>' : m.type === "buyer" ? '<span class="pill">🛒 مشتري</span>' : '<span class="pill">بدون نوع</span>'} ${adm || (self && cloud.isOwner) ? '<span class="pill role-admin">🛡️ مسؤول</span>' : ""}</div>
+            <div class="actions">${self ? "" : `<button class="btn btn-ghost btn-sm" onclick="switchType('${escH(m.id)}','${m.type === "merchant" ? "buyer" : "merchant"}')">${m.type === "merchant" ? "تحويل إلى مشتري" : "تحويل إلى تاجر"}</button>`}${(cloud.isOwner && !self) ? `<button class="btn ${adm ? "btn-danger" : "btn-primary"} btn-sm" onclick="toggleAdmin('${escH(m.id)}')">${adm ? "إزالة الإدارة" : "جعله مسؤولاً"}</button>` : ""}</div></div>`;
+        }).join("") || `<div class="muted">لا يوجد أعضاء مطابقون.</div>`) +
+        `<div class="sec-h">📦 كل الطلبات (${cloud.orders.length})</div>` + (cloud.orders.map(o => orderCard(o, "buyer", true)).join("") || `<div class="muted">لا توجد طلبات.</div>`);
+    }
+    function openAdmin() { adminQ = ""; renderAdmin(); openM("adminModal"); }
+    function toggleAdmin(uid) {
+      if (!cloud.isOwner || !cloud.setAdmin) return;
+      const m = users.find(x => x.id === uid); if (!m) return;
+      const on = !cloud.admins.includes(uid);
+      if (!confirm(on ? `جعل "${m.name}" مسؤولاً؟ سيستطيع حذف أي إعلان وتغيير أنواع الحسابات.` : `إزالة صلاحية الإدارة عن "${m.name}"؟`)) return;
+      cloud.setAdmin(uid, m.name, on).then(() => toast(on ? "تم تعيينه مسؤولاً 🛡️" : "تمت إزالة صلاحية الإدارة")).catch(() => toast("تعذّر تنفيذ العملية", "err"));
+    }
+    function switchType(uid, t) {
+      if (!isAdmin() || !cloud.setMemberType) return;
+      cloud.setMemberType(uid, t).then(() => toast("تم تغيير نوع الحساب")).catch(() => toast("تعذّر تغيير النوع", "err"));
+    }
+  </script>
+  <script>
     /* إخفاء الهيدر كاملاً (الشعار + البحث + الأزرار) عند النزول، وإظهاره عند الصعود أو العودة للأعلى */
     (function () {
       var hd = document.querySelector("header"), last = window.scrollY, tick = false;
@@ -2396,17 +2557,19 @@ ${String(local.text || '').slice(0, 1200)}`;
         let hb = null, members = [];
         const beat = () => { const u = auth.currentUser; if (u) F.setDoc(F.doc(db, "members", u.uid), { lastSeen: Date.now() }, { merge: true }).catch(() => {}); };
         const refreshMembers = () => {
-          users = members.map(m => ({ id: m.id, name: m.name || "عضو" }));
+          users = members.map(m => ({ id: m.id, name: m.name || "عضو", type: m.accountType || "" }));
           cloud.onlineCount = members.filter(m => Date.now() - (m.lastSeen || 0) < ONLINE_MS).length;
           renderUser(); renderListings();
+          if (cloud.membersLoaded && me() && !me().type && !isAdmin() && !cloud._asked) { cloud._asked = true; document.getElementById("typeModal").classList.add("open"); }
+          if (document.getElementById("adminModal").classList.contains("open")) renderAdmin();
         };
         cloud.msg = ex => ({ "auth/email-already-in-use": "هذا البريد مسجّل مسبقاً، سجّل الدخول.", "auth/invalid-credential": "البريد أو كلمة المرور غير صحيحة.", "auth/wrong-password": "البريد أو كلمة المرور غير صحيحة.", "auth/user-not-found": "البريد أو كلمة المرور غير صحيحة.", "auth/weak-password": "كلمة المرور ضعيفة.", "auth/invalid-email": "البريد الإلكتروني غير صالح.", "auth/network-request-failed": "تعذّر الاتصال بالإنترنت." }[ex && ex.code] || "حدث خطأ، حاول مرة أخرى.");
-        cloud.auth = async (mode, name, email, pw) => {
+        cloud.auth = async (mode, name, email, pw, type) => {
           if (mode === "register") {
             const c = await A.createUserWithEmailAndPassword(auth, email, pw);
             await A.updateProfile(c.user, { displayName: name });
             cloud.user = { id: c.user.uid, name }; session = c.user.uid;
-            await F.setDoc(F.doc(db, "members", c.user.uid), { name, createdAt: Date.now(), lastLogin: Date.now(), lastSeen: Date.now() });
+            await F.setDoc(F.doc(db, "members", c.user.uid), { name, accountType: type === "merchant" ? "merchant" : "buyer", createdAt: Date.now(), lastLogin: Date.now(), lastSeen: Date.now() });
           } else {
             const c = await A.signInWithEmailAndPassword(auth, email, pw);
             cloud.user = { id: c.user.uid, name: c.user.displayName || "عضو" }; session = c.user.uid;
@@ -2416,14 +2579,45 @@ ${String(local.text || '').slice(0, 1200)}`;
         cloud.out = () => { clearInterval(hb); A.signOut(auth); cloud.user = null; };
         cloud.put = item => { const { id, ...rest } = item; F.setDoc(F.doc(db, "listings", String(id)), { id, ...rest }).catch(() => toast("تعذّر حفظ الإعلان على الخادم", "err")); };
         cloud.del = id => F.deleteDoc(F.doc(db, "listings", String(id))).catch(() => toast("تعذّر حذف الإعلان", "err"));
+        cloud.setMyType = t => { const u = auth.currentUser; if (!u) return Promise.reject(); return F.setDoc(F.doc(db, "members", u.uid), { name: u.displayName || "عضو", accountType: t === "merchant" ? "merchant" : "buyer" }, { merge: true }); };
+        cloud.addOrder = o => F.addDoc(F.collection(db, "orders"), o);
+        cloud.setOrderStatus = (id, st) => F.updateDoc(F.doc(db, "orders", id), { status: st });
+        cloud.setAdmin = (uid, name, on) => on ? F.setDoc(F.doc(db, "admins", uid), { name, addedAt: Date.now() }) : F.deleteDoc(F.doc(db, "admins", uid));
+        cloud.setMemberType = (uid, t) => F.updateDoc(F.doc(db, "members", uid), { accountType: t });
+        let adminUnsub = null, orderUnsubs = [];
+        const orderParts = {};
+        const mergeOrders = () => {
+          const mp = new Map(); Object.values(orderParts).flat().forEach(o => mp.set(o.id, o));
+          cloud.orders = [...mp.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          renderUser(); renderOrders(); if (document.getElementById("adminModal").classList.contains("open")) renderAdmin();
+        };
+        const startOrders = () => {
+          orderUnsubs.forEach(f => f()); orderUnsubs = []; for (const k in orderParts) delete orderParts[k]; cloud.orders = [];
+          const u = auth.currentUser; if (!u) { renderUser(); renderOrders(); return; }
+          const O = F.collection(db, "orders"), keep = tag => snap => { orderParts[tag] = snap.docs.map(d => ({ id: d.id, ...d.data() })); mergeOrders(); }, noop = () => {};
+          if (isAdmin()) orderUnsubs.push(F.onSnapshot(O, keep("all"), noop));
+          else {
+            orderUnsubs.push(F.onSnapshot(F.query(O, F.where("buyerId", "==", u.uid)), keep("b"), noop));
+            orderUnsubs.push(F.onSnapshot(F.query(O, F.where("sellerId", "==", u.uid)), keep("s"), noop));
+          }
+        };
         A.onAuthStateChanged(auth, u => {
           clearInterval(hb);
-          if (u) { cloud.user = { id: u.uid, name: u.displayName || "عضو" }; session = u.uid; beat(); hb = setInterval(beat, 60000); }
-          else { cloud.user = null; session = null; }
-          renderUser(); renderListings();
+          if (adminUnsub) { adminUnsub(); adminUnsub = null; }
+          cloud.admins = []; cloud._asked = false;
+          cloud.isOwner = !!(u && String(u.email || "").toLowerCase() === OWNER_EMAIL);
+          if (u) {
+            cloud.user = { id: u.uid, name: u.displayName || "عضو" }; session = u.uid; beat(); hb = setInterval(beat, 60000);
+            adminUnsub = F.onSnapshot(F.collection(db, "admins"), snap => {
+              const was = isAdmin(); cloud.admins = snap.docs.map(d => d.id);
+              if (was !== isAdmin()) startOrders();
+              renderUser(); renderListings(); if (document.getElementById("adminModal").classList.contains("open")) renderAdmin();
+            }, () => {});
+          } else { cloud.user = null; session = null; }
+          startOrders(); renderUser(); renderListings();
         });
         F.onSnapshot(F.query(F.collection(db, "listings"), F.orderBy("id", "desc")), snap => { listings = snap.docs.map(d => d.data()); renderListings(); }, () => toast("تعذّر تحميل الإعلانات من الخادم", "err"));
-        F.onSnapshot(F.collection(db, "members"), snap => { members = snap.docs.map(d => ({ id: d.id, ...d.data() })); refreshMembers(); }, () => {});
+        F.onSnapshot(F.collection(db, "members"), snap => { members = snap.docs.map(d => ({ id: d.id, ...d.data() })); cloud.membersLoaded = true; refreshMembers(); }, () => {});
         setInterval(refreshMembers, 60000);
       } catch (e) {
         console.error(e); cloud.on = false;

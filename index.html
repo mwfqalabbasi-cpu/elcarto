@@ -215,12 +215,12 @@
       <div class="modal-header"><h2 id="addTitle">إضافة إعلان جديد</h2><button class="btn btn-ghost btn-sm" onclick="closeAddModal()">✕</button></div>
       <form id="addForm" class="form-grid">
         <input id="titleInput" class="input" placeholder="عنوان الإعلان (مثال: iPhone 15 Pro)" required />
-        <select id="catInput" class="input"><option value="موبايلات">موبايلات</option><option value="سيارات">سيارات</option><option value="لابتوبات">لابتوبات</option><option value="أثاث">أثاث</option><option value="أخرى">أخرى</option></select>
+        <input id="catInput" class="input" type="text" placeholder="نوع المنتج (اكتب النوع بنفسك)" required />
         <input id="priceInput" class="input" type="number" min="0" placeholder="السعر بالدينار الأردني" required />
         <input id="cityInput" class="input" placeholder="المدينة (مثال: عمّان، إربد، الزرقاء)" required />
         <textarea id="descInput" class="input" rows="3" placeholder="وصف مختصر للحالة والمواصفات..." required></textarea>
         <div id="photoBlock">
-          <div class="muted" style="margin-bottom:6px;">📷 صور المنتج (حتى 4 صور)</div>
+          <div class="muted" style="margin-bottom:6px;">📷 صور المنتج (حتى 20 صورة)</div>
           <div id="pendingThumbs" class="thumbs"></div>
           <div class="photo-actions" style="margin-top:8px;">
             <button type="button" class="btn btn-cam-lg" onclick="openCamera('new')">📷 تصوير المنتج بالكاميرا</button>
@@ -238,7 +238,7 @@
       <div class="tabs"><button id="tabLogin" class="on" onclick="setAuthMode('login')">تسجيل الدخول</button><button id="tabReg" onclick="setAuthMode('register')">حساب جديد</button></div>
       <form id="authForm" class="form-grid">
         <input id="auName" class="input" placeholder="الاسم الظاهر للناس" autocomplete="name" />
-        <div id="auTypeWrap" class="type-pick" style="display:none"><label><input type="radio" name="auType" value="buyer" checked /> 🛒 مشتري</label><label><input type="radio" name="auType" value="merchant" /> 🏪 تاجر</label></div>
+        <input type="hidden" name="auType" value="buyer" />
         <input id="auEmail" class="input" type="email" placeholder="البريد الإلكتروني" required autocomplete="email" />
         <div class="pw-wrap"><input id="auPass" class="input" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" required minlength="6" autocomplete="current-password" /><button type="button" class="pw-eye" id="pwEye" onclick="togglePw()" aria-label="إظهار كلمة المرور" title="إظهار/إخفاء كلمة المرور"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.06-5.94M9.9 4.24A10.4 10.4 0 0 1 12 4c7 0 11 7 11 7a19.7 19.7 0 0 1-3.17 4.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg></button></div>
         <div id="auErr" class="err"></div>
@@ -247,17 +247,8 @@
     </div>
   </div>
 
-  <!-- Modal: اختيار نوع الحساب -->
-  <div id="typeModal" class="modal-overlay" onclick="if(event.target === this) closeM('typeModal')">
-    <div class="modal-box">
-      <div class="modal-header"><h2>اختر نوع حسابك</h2><button class="btn btn-ghost btn-sm" onclick="closeM('typeModal')">✕</button></div>
-      <p class="muted">التاجر ينشر إعلانات ويستقبل طلبات الشراء. المشتري يتصفح ويرسل طلبات شراء فقط. لا يمكنك تغيير النوع بعد الاختيار، لكن المسؤول يستطيع تغييره لك.</p>
-      <div class="form-grid">
-        <button class="btn btn-primary" onclick="setMyTypeUI('merchant')">🏪 أنا تاجر</button>
-        <button class="btn btn-ghost" onclick="setMyTypeUI('buyer')">🛒 أنا مشتري</button>
-      </div>
-    </div>
-  </div>
+  <!-- جميع الحسابات الجديدة مشتريون؛ النشر متاح للمسؤولين فقط -->
+  <div id="typeModal" class="modal-overlay" aria-hidden="true" style="display:none"></div>
 
   <!-- Modal: طلب شراء -->
   <div id="buyModal" class="modal-overlay" onclick="if(event.target === this) closeM('buyModal')">
@@ -398,7 +389,7 @@
     cloud.admins = []; cloud.orders = []; cloud.isOwner = false; cloud.membersLoaded = false;
     const isAdmin = () => !!(cloud.on && me() && (cloud.isOwner || cloud.admins.includes(me().id)));
     const myType = () => { const m = users.find(u => u.id === session); return (m && m.type) || ""; };
-    const canPost = () => !cloud.on || isAdmin() || myType() === "merchant";
+    const canPost = () => !cloud.on || isAdmin();
     const isMine = item => !!(me() && item && item.owner === me().id);
     const canEdit = item => isMine(item) || isAdmin();
     const escH = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -471,7 +462,7 @@
       if (pw.length < 6) return err("كلمة المرور قصيرة (6 أحرف على الأقل).");
       if (authMode === "register" && name.length < 2) return err("اكتب اسماً ظاهراً (حرفان على الأقل).");
       const old = findLegacy(email);
-      const type = old ? "merchant" : ((document.querySelector('input[name="auType"]:checked') || {}).value || "buyer");
+      const type = "buyer";
       if (cloud.on) {
         let moved = 0;
         try {
@@ -483,7 +474,7 @@
             try { await cloud.auth("login", name, email, pw); }
             catch (ex) {
               if (old && ["auth/user-not-found", "auth/invalid-credential"].includes(ex.code) && await legacyOk(old, pw)) {
-                await cloud.auth("register", old.name, email, pw, "merchant"); moved = migrateLegacyAds(old);
+                await cloud.auth("register", old.name, email, pw, "buyer"); moved = migrateLegacyAds(old);
               } else throw ex;
             }
           }
@@ -2306,7 +2297,7 @@ ${String(local.text || '').slice(0, 1200)}`;
     });
 
     // ===== Photo / Camera =====
-    const MAX_PHOTOS = 4;
+    const MAX_PHOTOS = 20;
     let pendingPhotos = [];
     let camTarget = "new";
     let camStream = null;
@@ -2576,7 +2567,7 @@ ${String(local.text || '').slice(0, 1200)}`;
             F.setDoc(F.doc(db, "members", c.user.uid), { name: cloud.user.name, lastLogin: Date.now(), lastSeen: Date.now() }, { merge: true }).catch(() => {});
           }
         };
-        cloud.out = () => { clearInterval(hb); A.signOut(auth); cloud.user = null; };
+        cloud.out = async () => { clearInterval(hb); const u = auth.currentUser; if (u) { try { await F.updateDoc(F.doc(db, "members", u.uid), { lastSeen: 0, lastLogout: Date.now() }); } catch (_) {} } await A.signOut(auth); cloud.user = null; };
         cloud.put = item => { const { id, ...rest } = item; F.setDoc(F.doc(db, "listings", String(id)), { id, ...rest }).catch(() => toast("تعذّر حفظ الإعلان على الخادم", "err")); };
         cloud.del = id => F.deleteDoc(F.doc(db, "listings", String(id))).catch(() => toast("تعذّر حذف الإعلان", "err"));
         cloud.setMyType = t => { const u = auth.currentUser; if (!u) return Promise.reject(); return F.setDoc(F.doc(db, "members", u.uid), { name: u.displayName || "عضو", accountType: t === "merchant" ? "merchant" : "buyer" }, { merge: true }); };

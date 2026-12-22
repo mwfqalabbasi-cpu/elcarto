@@ -350,7 +350,7 @@
       <div class="modal-header"><h2>⚙️ الإعدادات</h2><button class="btn btn-ghost btn-sm" onclick="document.getElementById('siteModal').classList.remove('open')">✕</button></div>
       <label class="form-grid"><b>اللغة</b>
         <select id="langSelect" class="input" onchange="setLang(this.value)">
-          <option value="auto">تلقائي حسب البلد</option><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="tr">Türkçe</option>
+          <option value="auto">تلقائي حسب البلد</option><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="tr">Türkçe</option><option value="pt">Português</option><option value="it">Italiano</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="hi">हिन्दी</option><option value="ur">اردو</option><option value="fa">فارسی</option><option value="id">Bahasa Indonesia</option>
         </select></label>
     </div>
   </div>
@@ -359,12 +359,14 @@
   <script>
   /* ===== لغات الواجهة: تلقائياً حسب البلد، ويمكن تغييرها من الإعدادات ===== */
   (function () {
-    const LANGS = ["ar", "en", "fr", "es", "de", "tr"];
+    const LANGS = ["ar", "en", "fr", "es", "de", "tr", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ur", "fa", "id"];
     // البلد من المنطقة الزمنية للجهاز (بدون طلب إذن الموقع)، وإلا لغة الجهاز
     const byZone = {
       ar: "Amman Riyadh Dubai Muscat Qatar Bahrain Kuwait Aden Baghdad Damascus Beirut Gaza Hebron Cairo Tripoli Tunis Algiers Casablanca El_Aaiun Khartoum Nouakchott Mogadishu Djibouti",
       en: "London Dublin New_York Chicago Denver Los_Angeles Phoenix Sydney Melbourne Auckland",
-      fr: "Paris Dakar Abidjan", es: "Madrid Mexico_City Bogota Lima Santiago Buenos_Aires Caracas",
+      fr: "Paris Dakar Abidjan", pt: "Lisbon Sao_Paulo", it: "Rome", ru: "Moscow", zh: "Shanghai Hong_Kong Taipei", ja: "Tokyo", ko: "Seoul",
+      hi: "Kolkata Calcutta", ur: "Karachi", fa: "Tehran", id: "Jakarta",
+      es: "Madrid Mexico_City Bogota Lima Santiago Buenos_Aires Caracas",
       de: "Berlin Vienna Zurich", tr: "Istanbul"
     };
     function auto() {
@@ -376,7 +378,7 @@
     let saved = "auto"; try { saved = localStorage.getItem("elcarto_lang") || "auto"; } catch (e) {}
     const lang = LANGS.includes(saved) ? saved : auto();
     document.documentElement.lang = lang;
-    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    document.documentElement.dir = ["ar", "ur", "fa"].includes(lang) ? "rtl" : "ltr";
 
     window.openSiteSettings = () => { document.getElementById("langSelect").value = saved; document.getElementById("siteModal").classList.add("open"); };
     window.setLang = v => { try { localStorage.setItem("elcarto_lang", v); } catch (e) {} location.reload(); };
@@ -495,8 +497,22 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
 تم إرسال طلب الشراء ✅ سيتواصل معك البائع على رقمك|Request sent ✅ The seller will contact you|Demande envoyée ✅|Solicitud enviada ✅|Anfrage gesendet ✅|İstek gönderildi ✅
 البريد أو كلمة المرور غير صحيحة.|Wrong email or password.|E-mail ou mot de passe incorrect.|Correo o contraseña incorrectos.|E-Mail oder Passwort falsch.|E-posta veya şifre hatalı.
 هذا البريد مسجّل مسبقاً، سجّل الدخول.|Email already registered, sign in.|E-mail déjà inscrit.|Correo ya registrado.|E-Mail bereits registriert.|E-posta zaten kayıtlı.`;
-    const col = { en: 1, fr: 2, es: 3, de: 4, tr: 5 }[lang], map = new Map();
+    const col = { en: 1, fr: 2, es: 3, de: 4, tr: 5 }[lang] || 1, map = new Map(); // ما لم يُترجم يظهر بالإنجليزية
     D.trim().split("\n").forEach(r => { const c = r.split("|"); map.set(c[0], c[col]); });
+    const K = ["بحث", "ابحث عن سيارة، موبايل، أثاث...", "➕ إضافة إعلان", "🤖 اسأل المساعد", "🔐 تسجيل الدخول", "📦 الطلبات", "🛡️ الإدارة", "خروج", "كل", "نساء", "رجال", "رياضة", "ألعاب الأطفال", "المنزل + الحيوانات", "سيارات", "موبايلات", "أثاث", "⭐ إعلاناتي", "سوقك الذكي للبيع والشراء", "تصفّح الإعلانات التي تنشرها الإدارة، وأرسل طلب شراء بحسابك، واسأل المساعد الذكي ليبحث ويقارن ويقدّر السعر العادل.", "إعلان", "عضو", "متصل الآن", "تصنيف", "الإعلانات المتوفرة", "لا توجد إعلانات مطابقة.", "🛒 اشترِ الآن", "تسجيل الدخول", "حساب جديد", "البريد الإلكتروني", "دخول", "إنشاء الحساب", "إرسال", "⚙️ الإعدادات", "اللغة", "تلقائي حسب البلد", "🗑️ حذف الحساب", "إلغاء"];
+    const MORE = {
+ "pt": "Buscar|Buscar carros, celulares, móveis...|➕ Anunciar|🤖 Assistente|🔐 Entrar|📦 Pedidos|🛡️ Administração|Sair|Tudo|Mulheres|Homens|Esportes|Brinquedos|Casa + Animais|Carros|Celulares|Móveis|⭐ Meus anúncios|Seu mercado inteligente|Veja os anúncios, envie um pedido de compra e peça ao assistente para buscar, comparar e avaliar preços.|anúncios|membros|online|categorias|Anúncios disponíveis|Nenhum anúncio.|🛒 Comprar|Entrar|Nova conta|E-mail|Entrar|Criar conta|Enviar|⚙️ Configurações|Idioma|Automático (por país)|🗑️ Excluir conta|Cancelar",
+ "it": "Cerca|Cerca auto, telefoni, mobili...|➕ Pubblica|🤖 Assistente|🔐 Accedi|📦 Ordini|🛡️ Gestione|Esci|Tutto|Donna|Uomo|Sport|Giocattoli|Casa + Animali|Auto|Telefoni|Mobili|⭐ I miei annunci|Il tuo mercato intelligente|Sfoglia gli annunci, invia una richiesta di acquisto e lascia che l'assistente cerchi, confronti e stimi i prezzi.|annunci|membri|online|categorie|Annunci disponibili|Nessun annuncio.|🛒 Compra|Accedi|Nuovo account|E-mail|Accedi|Crea account|Invia|⚙️ Impostazioni|Lingua|Automatica (per paese)|🗑️ Elimina account|Annulla",
+ "ru": "Поиск|Искать авто, телефоны, мебель...|➕ Объявление|🤖 Помощник|🔐 Войти|📦 Заказы|🛡️ Управление|Выйти|Все|Женщинам|Мужчинам|Спорт|Игрушки|Дом + Питомцы|Машины|Телефоны|Мебель|⭐ Мои объявления|Ваш умный рынок|Смотрите объявления, отправляйте заявки на покупку, а помощник найдёт, сравнит и оценит цены.|объявлений|участников|онлайн|категорий|Доступные объявления|Нет объявлений.|🛒 Купить|Вход|Новый аккаунт|Эл. почта|Войти|Создать аккаунт|Отправить|⚙️ Настройки|Язык|Автоматически (по стране)|🗑️ Удалить аккаунт|Отмена",
+ "zh": "搜索|搜索汽车、手机、家具…|➕ 发布|🤖 智能助手|🔐 登录|📦 订单|🛡️ 管理|退出|全部|女装|男装|运动|玩具|家居 + 宠物|汽车|手机|家具|⭐ 我的发布|您的智能市场|浏览商品、发送购买请求，让助手帮您搜索、比较和估价。|商品|会员|在线|分类|在售商品|暂无商品。|🛒 立即购买|登录|注册|电子邮箱|登录|创建账户|发送|⚙️ 设置|语言|自动（按国家）|🗑️ 删除账户|取消",
+ "ja": "検索|車・携帯・家具を検索…|➕ 出品|🤖 アシスタント|🔐 ログイン|📦 注文|🛡️ 管理|ログアウト|すべて|レディース|メンズ|スポーツ|おもちゃ|ホーム + ペット|車|携帯|家具|⭐ 自分の出品|スマートなマーケット|出品を見て購入リクエストを送れます。アシスタントが検索・比較・価格査定をします。|件|会員|オンライン|カテゴリ|出品一覧|該当なし|🛒 購入する|ログイン|新規登録|メール|ログイン|アカウント作成|送信|⚙️ 設定|言語|自動（国に合わせる）|🗑️ アカウント削除|キャンセル",
+ "ko": "검색|자동차, 휴대폰, 가구 검색…|➕ 등록|🤖 도우미|🔐 로그인|📦 주문|🛡️ 관리|로그아웃|전체|여성|남성|스포츠|장난감|홈 + 반려동물|자동차|휴대폰|가구|⭐ 내 상품|스마트 마켓|상품을 둘러보고 구매 요청을 보내세요. 도우미가 검색, 비교, 가격 평가를 해드립니다.|상품|회원|접속 중|카테고리|판매 상품|상품이 없습니다.|🛒 구매하기|로그인|회원가입|이메일|로그인|계정 만들기|보내기|⚙️ 설정|언어|자동 (국가별)|🗑️ 계정 삭제|취소",
+ "hi": "खोजें|कार, फ़ोन, फ़र्नीचर खोजें...|➕ विज्ञापन जोड़ें|🤖 सहायक|🔐 लॉग इन|📦 ऑर्डर|🛡️ प्रबंधन|लॉग आउट|सभी|महिलाएँ|पुरुष|खेल|खिलौने|घर + पालतू|कारें|फ़ोन|फ़र्नीचर|⭐ मेरे विज्ञापन|आपका स्मार्ट बाज़ार|विज्ञापन देखें, खरीद अनुरोध भेजें, और सहायक से खोज, तुलना और कीमत का अनुमान करवाएँ।|विज्ञापन|सदस्य|ऑनलाइन|श्रेणियाँ|उपलब्ध विज्ञापन|कोई विज्ञापन नहीं।|🛒 अभी खरीदें|लॉग इन|नया खाता|ईमेल|लॉग इन|खाता बनाएँ|भेजें|⚙️ सेटिंग्स|भाषा|स्वचालित (देश के अनुसार)|🗑️ खाता हटाएँ|रद्द करें",
+ "ur": "تلاش|گاڑی، فون، فرنیچر تلاش کریں...|➕ اشتہار دیں|🤖 مددگار|🔐 لاگ اِن|📦 آرڈرز|🛡️ انتظام|لاگ آؤٹ|سب|خواتین|مرد|کھیل|کھلونے|گھر + پالتو|گاڑیاں|فون|فرنیچر|⭐ میرے اشتہار|آپ کی سمارٹ مارکیٹ|اشتہار دیکھیں، خریداری کی درخواست بھیجیں، اور مددگار سے تلاش، موازنہ اور قیمت کا اندازہ کروائیں۔|اشتہار|اراکین|آن لائن|زمرے|دستیاب اشتہار|کوئی اشتہار نہیں۔|🛒 ابھی خریدیں|لاگ اِن|نیا اکاؤنٹ|ای میل|لاگ اِن|اکاؤنٹ بنائیں|بھیجیں|⚙️ ترتیبات|زبان|خودکار (ملک کے مطابق)|🗑️ اکاؤنٹ حذف کریں|منسوخ",
+ "fa": "جستجو|جستجوی خودرو، موبایل، مبلمان...|➕ ثبت آگهی|🤖 دستیار|🔐 ورود|📦 سفارش‌ها|🛡️ مدیریت|خروج|همه|زنانه|مردانه|ورزش|اسباب‌بازی|خانه + حیوانات|خودرو|موبایل|مبلمان|⭐ آگهی‌های من|بازار هوشمند شما|آگهی‌ها را ببینید، درخواست خرید بفرستید و از دستیار برای جستجو، مقایسه و برآورد قیمت کمک بگیرید.|آگهی|عضو|آنلاین|دسته|آگهی‌های موجود|آگهی‌ای نیست.|🛒 خرید|ورود|حساب جدید|ایمیل|ورود|ساخت حساب|ارسال|⚙️ تنظیمات|زبان|خودکار (بر اساس کشور)|🗑️ حذف حساب|لغو",
+ "id": "Cari|Cari mobil, ponsel, perabot...|➕ Pasang iklan|🤖 Asisten|🔐 Masuk|📦 Pesanan|🛡️ Admin|Keluar|Semua|Wanita|Pria|Olahraga|Mainan|Rumah + Hewan|Mobil|Ponsel|Perabot|⭐ Iklan saya|Pasar pintar Anda|Lihat iklan, kirim permintaan beli, dan biarkan asisten mencari, membandingkan dan menaksir harga.|iklan|anggota|online|kategori|Iklan tersedia|Tidak ada iklan.|🛒 Beli|Masuk|Akun baru|Email|Masuk|Buat akun|Kirim|⚙️ Pengaturan|Bahasa|Otomatis (menurut negara)|🗑️ Hapus akun|Batal"
+};
+    if (MORE[lang]) MORE[lang].split("|").forEach((v, i) => map.set(K[i], v));
     const word = k => map.get(k) || k;
     function tr(s) {
       const k = s.trim(); if (!k) return s;

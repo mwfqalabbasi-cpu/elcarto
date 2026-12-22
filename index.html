@@ -626,6 +626,7 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
     function authFail() { try { const o = JSON.parse(localStorage.getItem("elcarto_authfail") || "{}"), n = Date.now(), t = (o.t || []).filter(x => n - x < 600000); t.push(n); const r = { t }; if (t.length >= 5) r.until = n + 60000 * Math.min(30, Math.pow(2, t.length - 5)); localStorage.setItem("elcarto_authfail", JSON.stringify(r)); } catch (e) {} }
     function authOk() { try { localStorage.removeItem("elcarto_authfail"); } catch (e) {} }
     const escH = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const safeImg = u => (typeof u === "string" && /^(data:image\/|https:\/\/)/i.test(u)) ? escH(u) : "";
     function toast(msg, type) {
       const t = document.getElementById("toast"); t.textContent = msg; t.className = "toast show" + (type === "err" ? " err" : "");
       clearTimeout(toast._t); toast._t = setTimeout(() => t.className = "toast", 2600);
@@ -787,7 +788,7 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
       const ownerOf = it => (users.find(u => u.id === it.owner) || { name: "Elcarto" }).name;
       document.getElementById("listingsGrid").innerHTML = filtered.map(item => `
         <article class="listing" id="listing-${item.id}">
-          ${(item.photos && item.photos.length) ? `<div class="photo-wrap" onclick="openLightbox(${item.id}, 0)"><img src="${item.photos[0]}" alt="${escH(item.title)}" loading="lazy" />${item.photos.length > 1 ? `<span class="photo-count">📷 ${item.photos.length}</span>` : ""}</div>` : `<div class="photo-empty">🛍️</div>`}
+          ${(item.photos && item.photos.length && safeImg(item.photos[0])) ? `<div class="photo-wrap" onclick="openLightbox(${item.id}, 0)"><img src="${safeImg(item.photos[0])}" alt="${escH(item.title)}" loading="lazy" />${item.photos.length > 1 ? `<span class="photo-count">📷 ${item.photos.length}</span>` : ""}</div>` : `<div class="photo-empty">🛍️</div>`}
           <span class="listing-cat">${escH(item.cat)}</span>
           <strong>${escH(item.title)}</strong>
           <div class="listing-price">${Number(item.price).toLocaleString()} د.أ</div>
@@ -2681,7 +2682,7 @@ ${String(local.text || '').slice(0, 1200)}`;
       const item = listings.find(l => l.id === lb.id);
       if (!item || !item.photos || !item.photos.length) return closeLightbox();
       lb.index = (lb.index + item.photos.length) % item.photos.length;
-      document.getElementById("lbImg").src = item.photos[lb.index];
+      document.getElementById("lbImg").src = safeImg(item.photos[lb.index]) || "";
       document.getElementById("lbCount").textContent = (lb.index + 1) + " / " + item.photos.length;
     }
     function lbStep(d) { lb.index += d; drawLightbox(); }
@@ -2755,8 +2756,9 @@ ${String(local.text || '').slice(0, 1200)}`;
     function renderAdmin() {
       const box = document.getElementById("adminBody"); if (!box) return;
       if (!isAdmin()) { box.innerHTML = `<div class="muted">هذه الصفحة للمسؤولين فقط.</div>`; return; }
-      const q = adminQ.trim().toLowerCase(), list = users.filter(m => !q || String(m.name).toLowerCase().includes(q)), meId = me().id;
-      box.innerHTML = `<div class="stats" style="margin-bottom:10px"><span class="pill">👥 ${users.length} عضو</span> <span class="pill">🛡️ ${cloud.admins.length + (cloud.isOwner && !cloud.admins.includes(meId) ? 1 : 0)} مسؤول</span> <span class="pill">📦 ${cloud.orders.length} طلب</span></div>
+      const all = cloud.members && cloud.members.length ? cloud.members : users;
+      const q = adminQ.trim().toLowerCase(), list = all.filter(m => !q || String(m.name).toLowerCase().includes(q)), meId = me().id;
+      box.innerHTML = `<div class="stats" style="margin-bottom:10px"><span class="pill">👥 ${all.length} عضو</span> <span class="pill">🛡️ ${cloud.admins.length + (cloud.isOwner && !cloud.admins.includes(meId) ? 1 : 0)} مسؤول</span> <span class="pill">📦 ${cloud.orders.length} طلب</span></div>
         <input class="input" id="adminSearch" placeholder="ابحث عن عضو بالاسم" value="${escH(adminQ)}" oninput="adminQ=this.value;renderAdmin();document.getElementById('adminSearch').focus()" />
         <div class="sec-h">الأعضاء</div>` +
         (list.map(m => {
@@ -2767,7 +2769,7 @@ ${String(local.text || '').slice(0, 1200)}`;
         `<div class="sec-h">📦 كل الطلبات (${cloud.orders.length})</div>` + (cloud.orders.map(o => orderCard(o, "buyer", true)).join("") || `<div class="muted">لا توجد طلبات.</div>`);
     }
     function deleteMember(uid) {
-      const m = users.find(x => x.id === uid);
+      const m = (cloud.members || []).find(x => x.id === uid) || users.find(x => x.id === uid);
       if (!isAdmin() || !cloud.delMember || !m || isAdminMember(m) || uid === me().id) return toast("لا يمكن حذف هذا الحساب", "err");
       if (!confirm(`حذف حساب "${m.name}" نهائياً؟ سيُحذف من الأعضاء وتُحذف طلباته ويُطرد فوراً إن كان متصلاً.`)) return;
       cloud.delMember(uid).then(() => toast("تم حذف الحساب")).catch(e => toast(e && e.code === "permission-denied" ? "قواعد Firebase تمنع الحذف: انشر ملف firestore.rules" : "تعذّر حذف الحساب (" + ((e && e.code) || "خطأ") + ")", "err"));
@@ -2775,14 +2777,14 @@ ${String(local.text || '').slice(0, 1200)}`;
     function openAdmin() { adminQ = ""; renderAdmin(); openM("adminModal"); }
     function toggleSeller(uid) {
       if (!isAdmin() || !cloud.setSeller) return;
-      const m = users.find(x => x.id === uid); if (!m || isAdminMember(m)) return;
+      const m = (cloud.members || []).find(x => x.id === uid) || users.find(x => x.id === uid); if (!m || isAdminMember(m)) return;
       const on = !cloud.sellers.includes(uid);
       if (!confirm(on ? `جعل "${m.name}" بائعاً؟ سيستطيع نشر إعلانات وتعديل إعلاناته فقط.` : `سحب رتبة البائع من "${m.name}"؟`)) return;
       cloud.setSeller(uid, m.name, on).then(() => toast(on ? "تم تعيينه بائعاً 🏪" : "تم سحب رتبة البائع")).catch(() => toast("تعذّر تنفيذ العملية", "err"));
     }
     function toggleAdmin(uid) {
       if (!cloud.isOwner || !cloud.setAdmin) return;
-      const m = users.find(x => x.id === uid); if (!m) return;
+      const m = (cloud.members || []).find(x => x.id === uid) || users.find(x => x.id === uid); if (!m) return;
       const on = !cloud.admins.includes(uid);
       if (!confirm(on ? `جعل "${m.name}" مسؤولاً؟ سيستطيع نشر الإعلانات وحذف أي إعلان وحذف حسابات الأعضاء العاديين.` : `إزالة صلاحية الإدارة عن "${m.name}"؟`)) return;
       cloud.setAdmin(uid, m.name, on).then(() => toast(on ? "تم تعيينه مسؤولاً 🛡️" : "تمت إزالة صلاحية الإدارة")).catch(() => toast("تعذّر تنفيذ العملية", "err"));
@@ -2811,11 +2813,17 @@ ${String(local.text || '').slice(0, 1200)}`;
         const [{ initializeApp }, A, F] = await Promise.all([import(B + "firebase-app.js"), import(B + "firebase-auth.js"), import(B + "firebase-firestore.js")]);
         const app = initializeApp(FIREBASE_CONFIG), auth = A.getAuth(app), db = F.getFirestore(app);
         const ONLINE_MS = 3 * 60 * 1000;
-        let hb = null, members = [];
-        const beat = () => { const u = auth.currentUser; if (u) F.setDoc(F.doc(db, "members", u.uid), { lastSeen: Date.now(), online: true }, { merge: true }).catch(() => {}); };
+        let hb = null, members = [], pubMembers = [];
+        const pubProfile = (name, online) => ({ name, online, lastSeen: online ? Date.now() : 0 });
+        const beat = () => {
+          const u = auth.currentUser; if (!u) return;
+          F.setDoc(F.doc(db, "members", u.uid), { lastSeen: Date.now(), online: true }, { merge: true }).catch(() => {});
+          F.setDoc(F.doc(db, "public_members", u.uid), pubProfile(cloud.user && cloud.user.name || "عضو", true), { merge: true }).catch(() => {});
+        };
         const refreshMembers = () => {
-          users = members.map(m => ({ id: m.id, name: m.name || "عضو", email: m.email || "" }));
-          cloud.onlineCount = members.filter(m => m.online !== false && Date.now() - (m.lastSeen || 0) < ONLINE_MS).length;
+          users = pubMembers.map(m => ({ id: m.id, name: m.name || "عضو" }));
+          cloud.onlineCount = pubMembers.filter(m => m.online !== false && Date.now() - (m.lastSeen || 0) < ONLINE_MS).length;
+          cloud.members = members;
           renderUser(); renderListings();
           if (document.getElementById("adminModal").classList.contains("open")) renderAdmin();
         };
@@ -2826,14 +2834,20 @@ ${String(local.text || '').slice(0, 1200)}`;
             await A.updateProfile(c.user, { displayName: name });
             cloud.user = { id: c.user.uid, name }; session = c.user.uid;
             await F.setDoc(F.doc(db, "members", c.user.uid), { name, email: c.user.email, accountType: "buyer", createdAt: Date.now(), lastLogin: Date.now(), lastSeen: Date.now(), online: true });
+            await F.setDoc(F.doc(db, "public_members", c.user.uid), pubProfile(name, true));
           } else {
             const c = await A.signInWithEmailAndPassword(auth, email, pw);
             cloud.user = { id: c.user.uid, name: c.user.displayName || "عضو" }; session = c.user.uid;
             F.setDoc(F.doc(db, "members", c.user.uid), { name: cloud.user.name, email: c.user.email, lastLogin: Date.now(), lastSeen: Date.now(), online: true }, { merge: true }).catch(() => {});
+            F.setDoc(F.doc(db, "public_members", c.user.uid), pubProfile(cloud.user.name, true), { merge: true }).catch(() => {});
           }
         };
-        cloud.out = async () => { clearInterval(hb); const u = auth.currentUser; try { if (u) await F.setDoc(F.doc(db, "members", u.uid), { lastSeen: 0, online: false }, { merge: true }); } catch (e) {} cloud.user = null; try { await A.signOut(auth); } catch (e) {} };
-        window.addEventListener("pagehide", () => { const u = auth.currentUser; if (u) F.setDoc(F.doc(db, "members", u.uid), { lastSeen: 0, online: false }, { merge: true }).catch(() => {}); });
+        cloud.out = async () => { clearInterval(hb); const u = auth.currentUser; try { if (u) { await F.setDoc(F.doc(db, "members", u.uid), { lastSeen: 0, online: false }, { merge: true }); await F.setDoc(F.doc(db, "public_members", u.uid), { online: false, lastSeen: 0 }, { merge: true }); } } catch (e) {} cloud.user = null; try { await A.signOut(auth); } catch (e) {} };
+        window.addEventListener("pagehide", () => {
+          const u = auth.currentUser; if (!u) return;
+          F.setDoc(F.doc(db, "members", u.uid), { lastSeen: 0, online: false }, { merge: true }).catch(() => {});
+          F.setDoc(F.doc(db, "public_members", u.uid), { online: false, lastSeen: 0 }, { merge: true }).catch(() => {});
+        });
         document.addEventListener("visibilitychange", () => { if (!document.hidden) beat(); });
         cloud.put = item => { const { id, ...rest } = item; F.setDoc(F.doc(db, "listings", String(id)), { id, ...rest }).catch(() => toast("تعذّر حفظ الإعلان على الخادم", "err")); };
         cloud.del = id => F.deleteDoc(F.doc(db, "listings", String(id))).catch(() => toast("تعذّر حذف الإعلان", "err"));
@@ -2847,7 +2861,12 @@ ${String(local.text || '').slice(0, 1200)}`;
           await F.deleteDoc(F.doc(db, "members", uid));
           try { const sn = await F.getDocs(F.query(F.collection(db, "orders"), F.where("buyerId", "==", uid))); await Promise.all(sn.docs.map(d => F.deleteDoc(d.ref))); } catch (e) {}
         };
-        let adminUnsub = null, orderUnsubs = [], delUnsub = null, memUnsub = null, sellerUnsub = null;
+        let adminUnsub = null, orderUnsubs = [], delUnsub = null, memUnsub = null, pubMemUnsub = null, sellerUnsub = null;
+        const syncMemberSub = () => {
+          if (isAdmin()) {
+            if (!memUnsub) memUnsub = F.onSnapshot(F.collection(db, "members"), snap => { members = snap.docs.map(d => ({ id: d.id, ...d.data() })); refreshMembers(); }, () => {});
+          } else if (memUnsub) { memUnsub(); memUnsub = null; members = []; }
+        };
         const orderParts = {};
         const mergeOrders = () => {
           const mp = new Map(); Object.values(orderParts).flat().forEach(o => mp.set(o.id, o));
@@ -2869,10 +2888,11 @@ ${String(local.text || '').slice(0, 1200)}`;
           if (delUnsub) { delUnsub(); delUnsub = null; }
           if (adminUnsub) { adminUnsub(); adminUnsub = null; }
           if (memUnsub) { memUnsub(); memUnsub = null; }
+          if (pubMemUnsub) { pubMemUnsub(); pubMemUnsub = null; }
           if (sellerUnsub) { sellerUnsub(); sellerUnsub = null; }
           cloud.sellers = [];
-          members = []; cloud.membersLoaded = false;
-          if (u) memUnsub = F.onSnapshot(F.collection(db, "members"), snap => { members = snap.docs.map(d => ({ id: d.id, ...d.data() })); cloud.membersLoaded = true; refreshMembers(); }, () => {});
+          members = []; pubMembers = []; cloud.membersLoaded = false;
+          if (u) pubMemUnsub = F.onSnapshot(F.collection(db, "public_members"), snap => { pubMembers = snap.docs.map(d => ({ id: d.id, ...d.data() })); cloud.membersLoaded = true; refreshMembers(); }, () => {});
           else refreshMembers();
           cloud.admins = []; cloud._asked = false;
           cloud.isOwner = !!(u && String(u.email || "").toLowerCase() === OWNER_EMAIL);
@@ -2880,6 +2900,7 @@ ${String(local.text || '').slice(0, 1200)}`;
             cloud.user = { id: u.uid, name: u.displayName || "عضو" }; session = u.uid;
             delUnsub = F.onSnapshot(F.doc(db, "deleted", u.uid), sn => { if (sn.exists()) { clearInterval(hb); A.signOut(auth); toast("تم حذف هذا الحساب من قبل الإدارة", "err"); } }, () => {});
             beat(); hb = setInterval(beat, 60000);
+            syncMemberSub();
             sellerUnsub = F.onSnapshot(F.collection(db, "sellers"), snap => {
               cloud.sellers = snap.docs.map(d => d.id);
               renderUser(); renderListings(); if (document.getElementById("adminModal").classList.contains("open")) renderAdmin();
@@ -2887,9 +2908,10 @@ ${String(local.text || '').slice(0, 1200)}`;
             adminUnsub = F.onSnapshot(F.collection(db, "admins"), snap => {
               const was = isAdmin(); cloud.admins = snap.docs.map(d => d.id);
               if (was !== isAdmin()) startOrders();
+              syncMemberSub();
               renderUser(); renderListings(); if (document.getElementById("adminModal").classList.contains("open")) renderAdmin();
             }, () => {});
-          } else { cloud.user = null; session = null; }
+          } else { cloud.user = null; session = null; if (memUnsub) { memUnsub(); memUnsub = null; } members = []; }
           startOrders(); renderUser(); renderListings();
         });
         F.onSnapshot(F.query(F.collection(db, "listings"), F.orderBy("id", "desc")), snap => { listings = snap.docs.map(d => cleanListing(d.data())); renderListings(); }, () => toast("تعذّر تحميل الإعلانات من الخادم", "err"));

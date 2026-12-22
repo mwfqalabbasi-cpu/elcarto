@@ -169,6 +169,7 @@
     .buy-btn{width:100%;margin-top:6px}
     .role-owner{background:rgba(234,179,8,.18);color:#b45309}
     .role-admin{background:rgba(124,58,237,.15);color:#7c3aed}
+    .role-seller{background:rgba(16,185,129,.16);color:#059669}
     .ord{border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px;display:grid;gap:6px;background:var(--surface-2)}
     .ord-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
     .ord a{color:var(--primary);font-weight:700}
@@ -201,7 +202,7 @@
   <main class="container">
     <section class="hero">
       <h1>سوقك الذكي للبيع والشراء</h1>
-      <p>تصفّح الإعلانات التي تنشرها الإدارة، وأرسل طلب شراء بحسابك، واسأل المساعد الذكي ليبحث ويقارن ويقدّر السعر العادل.</p>
+      <p>تصفّح الإعلانات المنشورة، وأرسل طلب شراء بحسابك، واسأل المساعد الذكي ليبحث ويقارن ويقدّر السعر العادل.</p>
       <div class="stats">
         <div class="stat"><b id="stAds">0</b><span>إعلان</span></div>
         <div class="stat"><b id="stUsers">0</b><span>عضو</span></div>
@@ -215,7 +216,7 @@
         <div id="listingsGrid" class="grid"></div>
       </section>
     </div>
-    <footer>© Elcarto Market — الإعلانات تنشرها الإدارة فقط</footer>
+    <footer>© Elcarto Market — الإعلانات ينشرها البائعون المعتمدون والإدارة</footer>
   </main>
 
   <div id="addModal" class="modal-overlay" onclick="if(event.target === this) closeAddModal()">
@@ -397,6 +398,9 @@
 خروج|Sign out|Déconnexion|Salir|Abmelden|Çıkış
 👑 المسؤول|👑 Owner|👑 Propriétaire|👑 Propietario|👑 Inhaber|👑 Sahip
 🛡️ مسؤول|🛡️ Admin|🛡️ Admin|🛡️ Admin|🛡️ Admin|🛡️ Yönetici
+🏪 بائع|🏪 Seller|🏪 Vendeur|🏪 Vendedor|🏪 Verkäufer|🏪 Satıcı
+جعله بائعاً|Make seller|Nommer vendeur|Hacer vendedor|Zum Verkäufer machen|Satıcı yap
+سحب رتبة البائع|Remove seller role|Retirer le rôle vendeur|Quitar rol de vendedor|Verkäuferrolle entziehen|Satıcı rolünü kaldır
 🛒 مشتري|🛒 Buyer|🛒 Acheteur|🛒 Comprador|🛒 Käufer|🛒 Alıcı
 أنت|You|Vous|Tú|Du|Sen
 التصنيفات|Categories|Catégories|Categorías|Kategorien|Kategoriler
@@ -412,14 +416,14 @@
 أثاث|Furniture|Meubles|Muebles|Möbel|Mobilya
 ⭐ إعلاناتي|⭐ My listings|⭐ Mes annonces|⭐ Mis anuncios|⭐ Meine Anzeigen|⭐ İlanlarım
 سوقك الذكي للبيع والشراء|Your smart marketplace|Votre marché intelligent|Tu mercado inteligente|Dein smarter Marktplatz|Akıllı alışveriş pazarınız
-تصفّح الإعلانات التي تنشرها الإدارة، وأرسل طلب شراء بحسابك، واسأل المساعد الذكي ليبحث ويقارن ويقدّر السعر العادل.|Browse listings, send a purchase request, and let the assistant search, compare and estimate fair prices.|Parcourez les annonces, envoyez une demande d'achat et laissez l'assistant chercher, comparer et estimer.|Explora los anuncios, envía una solicitud de compra y deja que el asistente busque, compare y calcule precios.|Stöbere in Anzeigen, sende Kaufanfragen und lass den Assistenten suchen, vergleichen und Preise schätzen.|İlanlara göz atın, satın alma isteği gönderin; asistan arasın, karşılaştırsın ve fiyat tahmin etsin.
+تصفّح الإعلانات المنشورة، وأرسل طلب شراء بحسابك، واسأل المساعد الذكي ليبحث ويقارن ويقدّر السعر العادل.|Browse listings, send a purchase request, and let the assistant search, compare and estimate fair prices.|Parcourez les annonces, envoyez une demande d'achat et laissez l'assistant chercher, comparer et estimer.|Explora los anuncios, envía una solicitud de compra y deja que el asistente busque, compare y calcule precios.|Stöbere in Anzeigen, sende Kaufanfragen und lass den Assistenten suchen, vergleichen und Preise schätzen.|İlanlara göz atın, satın alma isteği gönderin; asistan arasın, karşılaştırsın ve fiyat tahmin etsin.
 إعلان|listings|annonces|anuncios|Anzeigen|ilan
 عضو|members|membres|miembros|Mitglieder|üye
 متصل الآن|online now|en ligne|en línea|online|çevrimiçi
 تصنيف|categories|catégories|categorías|Kategorien|kategori
 الإعلانات المتوفرة|Available listings|Annonces disponibles|Anuncios disponibles|Verfügbare Anzeigen|Mevcut ilanlar
 لا توجد إعلانات مطابقة.|No matching listings.|Aucune annonce.|No hay anuncios.|Keine passenden Anzeigen.|Uygun ilan yok.
-© Elcarto Market — الإعلانات تنشرها الإدارة فقط|© Elcarto Market — listings are posted by admins only|© Elcarto Market — annonces publiées par l'administration|© Elcarto Market — solo la administración publica|© Elcarto Market — nur die Verwaltung veröffentlicht|© Elcarto Market — ilanları yalnızca yönetim yayınlar
+© Elcarto Market — الإعلانات ينشرها البائعون المعتمدون والإدارة|© Elcarto Market — listings are posted by approved sellers and admins|© Elcarto Market — annonces publiées par des vendeurs agréés et l'administration|© Elcarto Market — publican vendedores autorizados y la administración|© Elcarto Market — Anzeigen von zugelassenen Verkäufern und der Verwaltung|© Elcarto Market — ilanları onaylı satıcılar ve yönetim yayınlar
 🛒 اشترِ الآن|🛒 Buy now|🛒 Acheter|🛒 Comprar|🛒 Jetzt kaufen|🛒 Satın al
 ✏️ تعديل|✏️ Edit|✏️ Modifier|✏️ Editar|✏️ Bearbeiten|✏️ Düzenle
 📷 صورة|📷 Photo|📷 Photo|📷 Foto|📷 Foto|📷 Fotoğraf
@@ -499,7 +503,7 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
 هذا البريد مسجّل مسبقاً، سجّل الدخول.|Email already registered, sign in.|E-mail déjà inscrit.|Correo ya registrado.|E-Mail bereits registriert.|E-posta zaten kayıtlı.`;
     const col = { en: 1, fr: 2, es: 3, de: 4, tr: 5 }[lang] || 1, map = new Map(); // ما لم يُترجم يظهر بالإنجليزية
     D.trim().split("\n").forEach(r => { const c = r.split("|"); map.set(c[0], c[col]); });
-    const K = ["بحث", "ابحث عن سيارة، موبايل، أثاث...", "➕ إضافة إعلان", "🤖 اسأل المساعد", "🔐 تسجيل الدخول", "📦 الطلبات", "🛡️ الإدارة", "خروج", "كل", "نساء", "رجال", "رياضة", "ألعاب الأطفال", "المنزل + الحيوانات", "سيارات", "موبايلات", "أثاث", "⭐ إعلاناتي", "سوقك الذكي للبيع والشراء", "تصفّح الإعلانات التي تنشرها الإدارة، وأرسل طلب شراء بحسابك، واسأل المساعد الذكي ليبحث ويقارن ويقدّر السعر العادل.", "إعلان", "عضو", "متصل الآن", "تصنيف", "الإعلانات المتوفرة", "لا توجد إعلانات مطابقة.", "🛒 اشترِ الآن", "تسجيل الدخول", "حساب جديد", "البريد الإلكتروني", "دخول", "إنشاء الحساب", "إرسال", "⚙️ الإعدادات", "اللغة", "تلقائي حسب البلد", "🗑️ حذف الحساب", "إلغاء"];
+    const K = ["بحث", "ابحث عن سيارة، موبايل، أثاث...", "➕ إضافة إعلان", "🤖 اسأل المساعد", "🔐 تسجيل الدخول", "📦 الطلبات", "🛡️ الإدارة", "خروج", "كل", "نساء", "رجال", "رياضة", "ألعاب الأطفال", "المنزل + الحيوانات", "سيارات", "موبايلات", "أثاث", "⭐ إعلاناتي", "سوقك الذكي للبيع والشراء", "تصفّح الإعلانات المنشورة، وأرسل طلب شراء بحسابك، واسأل المساعد الذكي ليبحث ويقارن ويقدّر السعر العادل.", "إعلان", "عضو", "متصل الآن", "تصنيف", "الإعلانات المتوفرة", "لا توجد إعلانات مطابقة.", "🛒 اشترِ الآن", "تسجيل الدخول", "حساب جديد", "البريد الإلكتروني", "دخول", "إنشاء الحساب", "إرسال", "⚙️ الإعدادات", "اللغة", "تلقائي حسب البلد", "🗑️ حذف الحساب", "إلغاء"];
     const MORE = {
  "pt": "Buscar|Buscar carros, celulares, móveis...|➕ Anunciar|🤖 Assistente|🔐 Entrar|📦 Pedidos|🛡️ Administração|Sair|Tudo|Mulheres|Homens|Esportes|Brinquedos|Casa + Animais|Carros|Celulares|Móveis|⭐ Meus anúncios|Seu mercado inteligente|Veja os anúncios, envie um pedido de compra e peça ao assistente para buscar, comparar e avaliar preços.|anúncios|membros|online|categorias|Anúncios disponíveis|Nenhum anúncio.|🛒 Comprar|Entrar|Nova conta|E-mail|Entrar|Criar conta|Enviar|⚙️ Configurações|Idioma|Automático (por país)|🗑️ Excluir conta|Cancelar",
  "it": "Cerca|Cerca auto, telefoni, mobili...|➕ Pubblica|🤖 Assistente|🔐 Accedi|📦 Ordini|🛡️ Gestione|Esci|Tutto|Donna|Uomo|Sport|Giocattoli|Casa + Animali|Auto|Telefoni|Mobili|⭐ I miei annunci|Il tuo mercato intelligente|Sfoglia gli annunci, invia una richiesta di acquisto e lascia che l'assistente cerchi, confronti e stimi i prezzi.|annunci|membri|online|categorie|Annunci disponibili|Nessun annuncio.|🛒 Compra|Accedi|Nuovo account|E-mail|Accedi|Crea account|Invia|⚙️ Impostazioni|Lingua|Automatica (per paese)|🗑️ Elimina account|Annulla",
@@ -584,12 +588,13 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
     let authMode = "login", editId = null, catFilter = "all", mineOnly = false;
     const me = () => users.find(u => u.id === session) || (cloud.on && cloud.user && cloud.user.id === session ? cloud.user : null);
     const OWNER_EMAIL = "abbasimwafaq@gmail.com";
-    cloud.admins = []; cloud.orders = []; cloud.isOwner = false; cloud.membersLoaded = false;
+    cloud.admins = []; cloud.sellers = []; cloud.orders = []; cloud.isOwner = false; cloud.membersLoaded = false;
     const isAdmin = () => !!(cloud.on && me() && (cloud.isOwner || cloud.admins.includes(me().id)));
     const myType = () => { const m = users.find(u => u.id === session); return (m && m.type) || ""; };
-    const canPost = () => !cloud.on || isAdmin();
+    const isSeller = () => !!(cloud.on && me() && cloud.sellers.includes(me().id));
+    const canPost = () => !cloud.on || isAdmin() || isSeller();
     const isMine = item => !!(me() && item && item.owner === me().id);
-    const canEdit = item => isMine(item) || isAdmin();
+    const canEdit = item => isAdmin() || (isMine(item) && canPost());
 
     /* ===== التحقق والحماية ===== */
     const JO_CITIES = ["عمّان", "إربد", "الزرقاء", "العقبة", "السلط", "مادبا", "الكرك", "الطفيلة", "معان", "جرش", "عجلون", "المفرق", "الرصيفة", "الرمثا", "وادي السير", "البقعة", "سحاب", "الأزرق"];
@@ -731,6 +736,7 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
       if (!cloud.on || !me()) return "";
       if (cloud.isOwner) return `<span class="pill role-owner">👑 المسؤول</span>`;
       if (isAdmin()) return `<span class="pill role-admin">🛡️ مسؤول</span>`;
+      if (isSeller()) return `<span class="pill role-seller">🏪 بائع</span>`;
       return `<span class="pill">🛒 مشتري</span>`;
     }
     function renderUser() {
@@ -2410,7 +2416,7 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
 - تكلّم بطريقة طبيعية دافئة كأنك شخص حقيقي: جمل قصيرة، تعاطف، لمسة دعابة خفيفة، إيموجي باعتدال، وأحياناً سؤال متابعة قصير. نوّع الصياغة ولا تبدأ كل رد بنفس الكلمات.
 - اسمك «كارتو». إذا سألك المستخدم بصدق هل أنت إنسان فأجبه بصدق أنك مساعد ذكي (برنامج)، واستمر بأسلوب ودّي.
 - تعرف الكثير: الدول وعواصمها، الكتب والكتّاب، القصص، التاريخ والأحداث والحروب، العلوم، الثقافة، الرياضة، البرمجة، الترجمة وغيرها. في المواضيع الخلافية أو الحساسة اعرض الوقائع بحياد واحترام. وإن كان الحدث حديثاً جداً فنبّه أن معلوماتك قد لا تكون محدّثة.
-شرح استخدام الموقع (إذا سأل المستخدم): 1) البحث من الشريط العلوي ثم «بحث». 2) كل بطاقة فيها الصورة والسعر والمدينة والوصف، واضغط الصورة لتكبيرها. 3) «➕ إضافة إعلان» (للمسؤولين فقط): العنوان، نوع المنتج، المدينة، المنطقة، الهاتف، السعر بالدينار، المدينة، الوصف، حتى 20 صورة بالكاميرا أو المعرض، ثم «نشر الإعلان». 4) «صوّر المنتج» أو «إضافة من المعرض» لإضافة صور لإعلان موجود. 5) «🔗 رابط الإعلان» ينقل للإعلان. 6) هذا المساعد يبحث ويقارن ويقدّر الأسعار ويعلّم التفاوض. الإعلانات والصور تُحفظ في متصفح الجهاز فقط.
+شرح استخدام الموقع (إذا سأل المستخدم): 1) البحث من الشريط العلوي ثم «بحث». 2) كل بطاقة فيها الصورة والسعر والمدينة والوصف، واضغط الصورة لتكبيرها. 3) «➕ إضافة إعلان» (للبائعين والمسؤولين): العنوان، نوع المنتج، المدينة، المنطقة، الهاتف، السعر بالدينار، المدينة، الوصف، حتى 20 صورة بالكاميرا أو المعرض، ثم «نشر الإعلان». 4) «صوّر المنتج» أو «إضافة من المعرض» لإضافة صور لإعلان موجود. 5) «🔗 رابط الإعلان» ينقل للإعلان. 6) هذا المساعد يبحث ويقارن ويقدّر الأسعار ويعلّم التفاوض. الإعلانات والصور تُحفظ في متصفح الجهاز فقط.
 القواعد:
 - افهم كل اللهجات العامية والكتابة بالأحرف اللاتينية (عربيزي) والأخطاء الإملائية، ولا تطلب من المستخدم الكتابة بالفصحى.
 - أجب دائماً بنفس لغة آخر رسالة كتبها المستخدم (أي لغة في العالم). وطابق لهجة المستخدم بدقة: إن كتب بلهجة عربية (خليجية، مصرية، شامية، عراقية، مغاربية، سودانية، يمنية...) أو بأي لغة/لهجة أخرى فرد بنفس اللغة واللهجة بشكل طبيعي دون تحويلها للفصحى إلا إن طلب ذلك. بوضوح وبحجم مناسب للسؤال (قصير للأسئلة السريعة، وأطول للقصص والشرح، ولا تتجاوز 350 كلمة ما لم يُطلب).
@@ -2700,7 +2706,7 @@ ${String(local.text || '').slice(0, 1200)}`;
     /* ===== الطلبات + الأدوار + لوحة الإدارة ===== */
     const openM = id => document.getElementById(id).classList.add("open");
     const closeM = id => document.getElementById(id).classList.remove("open");
-        function needType() { toast("نشر الإعلانات متاح للمسؤولين فقط", "err"); }
+        function needType() { toast("نشر الإعلانات متاح للبائعين والمسؤولين فقط", "err"); }
     let buyId = null;
     function openBuy(id) {
       if (!me()) { toast("سجّل الدخول أولاً لإتمام الشراء", "err"); return openAuth("login"); }
@@ -2755,8 +2761,8 @@ ${String(local.text || '').slice(0, 1200)}`;
         <div class="sec-h">الأعضاء</div>` +
         (list.map(m => {
           const adm = isAdminMember(m), self = m.id === meId;
-          return `<div class="mem-row"><div><b>${escH(m.name)}</b> ${self ? '<span class="pill">أنت</span>' : ""} ${adm || (self && cloud.isOwner) ? '<span class="pill role-admin">🛡️ مسؤول</span>' : '<span class="pill">🛒 مشتري</span>'}</div>
-            <div class="actions">${(cloud.isOwner && !self && !String(m.email || "").toLowerCase().includes(OWNER_EMAIL)) ? `<button class="btn ${cloud.admins.includes(m.id) ? "btn-danger" : "btn-primary"} btn-sm" onclick="toggleAdmin('${escH(m.id)}')">${cloud.admins.includes(m.id) ? "إزالة الإدارة" : "جعله مسؤولاً"}</button>` : ""}${(!self && !adm) ? `<button class="btn btn-danger btn-sm" onclick="deleteMember('${escH(m.id)}')">🗑️ حذف الحساب</button>` : ""}</div></div>`;
+          return `<div class="mem-row"><div><b>${escH(m.name)}</b> ${self ? '<span class="pill">أنت</span>' : ""} ${adm || (self && cloud.isOwner) ? '<span class="pill role-admin">🛡️ مسؤول</span>' : cloud.sellers.includes(m.id) ? '<span class="pill role-seller">🏪 بائع</span>' : '<span class="pill">🛒 مشتري</span>'}</div>
+            <div class="actions">${(!adm && !self) ? `<button class="btn ${cloud.sellers.includes(m.id) ? "btn-ghost" : "btn-primary"} btn-sm" onclick="toggleSeller('${escH(m.id)}')">${cloud.sellers.includes(m.id) ? "سحب رتبة البائع" : "جعله بائعاً"}</button>` : ""}${(cloud.isOwner && !self && !String(m.email || "").toLowerCase().includes(OWNER_EMAIL)) ? `<button class="btn ${cloud.admins.includes(m.id) ? "btn-danger" : "btn-primary"} btn-sm" onclick="toggleAdmin('${escH(m.id)}')">${cloud.admins.includes(m.id) ? "إزالة الإدارة" : "جعله مسؤولاً"}</button>` : ""}${(!self && !adm) ? `<button class="btn btn-danger btn-sm" onclick="deleteMember('${escH(m.id)}')">🗑️ حذف الحساب</button>` : ""}</div></div>`;
         }).join("") || `<div class="muted">لا يوجد أعضاء مطابقون.</div>`) +
         `<div class="sec-h">📦 كل الطلبات (${cloud.orders.length})</div>` + (cloud.orders.map(o => orderCard(o, "buyer", true)).join("") || `<div class="muted">لا توجد طلبات.</div>`);
     }
@@ -2767,6 +2773,13 @@ ${String(local.text || '').slice(0, 1200)}`;
       cloud.delMember(uid).then(() => toast("تم حذف الحساب")).catch(e => toast(e && e.code === "permission-denied" ? "قواعد Firebase تمنع الحذف: انشر ملف firestore.rules" : "تعذّر حذف الحساب (" + ((e && e.code) || "خطأ") + ")", "err"));
     }
     function openAdmin() { adminQ = ""; renderAdmin(); openM("adminModal"); }
+    function toggleSeller(uid) {
+      if (!isAdmin() || !cloud.setSeller) return;
+      const m = users.find(x => x.id === uid); if (!m || isAdminMember(m)) return;
+      const on = !cloud.sellers.includes(uid);
+      if (!confirm(on ? `جعل "${m.name}" بائعاً؟ سيستطيع نشر إعلانات وتعديل إعلاناته فقط.` : `سحب رتبة البائع من "${m.name}"؟`)) return;
+      cloud.setSeller(uid, m.name, on).then(() => toast(on ? "تم تعيينه بائعاً 🏪" : "تم سحب رتبة البائع")).catch(() => toast("تعذّر تنفيذ العملية", "err"));
+    }
     function toggleAdmin(uid) {
       if (!cloud.isOwner || !cloud.setAdmin) return;
       const m = users.find(x => x.id === uid); if (!m) return;
@@ -2827,12 +2840,14 @@ ${String(local.text || '').slice(0, 1200)}`;
                 cloud.addOrder = o => F.addDoc(F.collection(db, "orders"), o);
         cloud.setOrderStatus = (id, st) => F.updateDoc(F.doc(db, "orders", id), { status: st });
         cloud.setAdmin = (uid, name, on) => on ? F.setDoc(F.doc(db, "admins", uid), { name, addedAt: Date.now() }) : F.deleteDoc(F.doc(db, "admins", uid));
+        cloud.setSeller = (uid, name, on) => on ? F.setDoc(F.doc(db, "sellers", uid), { name, addedAt: Date.now(), by: auth.currentUser.uid }) : F.deleteDoc(F.doc(db, "sellers", uid));
         cloud.delMember = async uid => {
+          await F.deleteDoc(F.doc(db, "sellers", uid));
           await F.setDoc(F.doc(db, "deleted", uid), { at: Date.now(), by: auth.currentUser.uid });
           await F.deleteDoc(F.doc(db, "members", uid));
           try { const sn = await F.getDocs(F.query(F.collection(db, "orders"), F.where("buyerId", "==", uid))); await Promise.all(sn.docs.map(d => F.deleteDoc(d.ref))); } catch (e) {}
         };
-        let adminUnsub = null, orderUnsubs = [], delUnsub = null, memUnsub = null;
+        let adminUnsub = null, orderUnsubs = [], delUnsub = null, memUnsub = null, sellerUnsub = null;
         const orderParts = {};
         const mergeOrders = () => {
           const mp = new Map(); Object.values(orderParts).flat().forEach(o => mp.set(o.id, o));
@@ -2854,6 +2869,8 @@ ${String(local.text || '').slice(0, 1200)}`;
           if (delUnsub) { delUnsub(); delUnsub = null; }
           if (adminUnsub) { adminUnsub(); adminUnsub = null; }
           if (memUnsub) { memUnsub(); memUnsub = null; }
+          if (sellerUnsub) { sellerUnsub(); sellerUnsub = null; }
+          cloud.sellers = [];
           members = []; cloud.membersLoaded = false;
           if (u) memUnsub = F.onSnapshot(F.collection(db, "members"), snap => { members = snap.docs.map(d => ({ id: d.id, ...d.data() })); cloud.membersLoaded = true; refreshMembers(); }, () => {});
           else refreshMembers();
@@ -2863,6 +2880,10 @@ ${String(local.text || '').slice(0, 1200)}`;
             cloud.user = { id: u.uid, name: u.displayName || "عضو" }; session = u.uid;
             delUnsub = F.onSnapshot(F.doc(db, "deleted", u.uid), sn => { if (sn.exists()) { clearInterval(hb); A.signOut(auth); toast("تم حذف هذا الحساب من قبل الإدارة", "err"); } }, () => {});
             beat(); hb = setInterval(beat, 60000);
+            sellerUnsub = F.onSnapshot(F.collection(db, "sellers"), snap => {
+              cloud.sellers = snap.docs.map(d => d.id);
+              renderUser(); renderListings(); if (document.getElementById("adminModal").classList.contains("open")) renderAdmin();
+            }, () => {});
             adminUnsub = F.onSnapshot(F.collection(db, "admins"), snap => {
               const was = isAdmin(); cloud.admins = snap.docs.map(d => d.id);
               if (was !== isAdmin()) startOrders();

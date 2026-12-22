@@ -13,7 +13,13 @@
     *{box-sizing:border-box}
     body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;transition:background .3s,color .3s}
     header{background:var(--glass);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;transition:transform .3s ease}
-    header.hide{transform:translateY(-101%)}
+    header.hide{transform:translateY(calc(-100% + 47px))}
+    .cat-tabs{display:flex;gap:26px;overflow-x:auto;padding:0 16px;max-width:1160px;margin-inline:auto;scrollbar-width:none;border-top:1px solid var(--border)}
+    .cat-tabs::-webkit-scrollbar{display:none}
+    .cat-tab{flex:none;border:none;background:none;color:var(--muted);height:46px;padding:0 2px;font-weight:700;font-size:1rem;white-space:nowrap;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+    .cat-tab.on{color:var(--text);font-weight:800}
+    .cat-tab.on::after{content:"";position:absolute;inset-inline:0;bottom:4px;height:3px;border-radius:3px;background:var(--btn-grad)}
+    .listings-card{scroll-margin-top:60px}
     .container{width:100%;max-width:1160px;margin-inline:auto;padding:14px 16px}
     html{overflow-x:hidden}
     body{min-width:0}
@@ -185,9 +191,11 @@
         <button class="btn btn-ghost icon-btn" id="themeBtn" onclick="toggleTheme()" title="الوضع الليلي">🌙</button>
         <button class="btn btn-primary" id="addBtn" style="display:none" onclick="openAddModal()">➕ إضافة إعلان</button>
         <button class="btn btn-ghost" onclick="toggleAI(true)">🤖 اسأل المساعد</button>
+        <button class="btn btn-ghost icon-btn" onclick="openSiteSettings()" title="الإعدادات">⚙️</button>
         <span id="userArea"></span>
       </div>
     </div>
+    <nav id="filters" class="cat-tabs" aria-label="التصنيفات"></nav>
   </header>
 
   <main class="container">
@@ -202,9 +210,8 @@
       </div>
     </section>
     <div class="layout">
-      <section class="card">
+      <section class="card listings-card">
         <div class="section-title"><span>الإعلانات المتوفرة</span><span id="countBadge" class="pill">0 إعلان</span></div>
-        <div id="filters" class="filters"></div>
         <div id="listingsGrid" class="grid"></div>
       </section>
     </div>
@@ -216,7 +223,7 @@
       <div class="modal-header"><h2 id="addTitle">إضافة إعلان جديد</h2><button class="btn btn-ghost btn-sm" onclick="closeAddModal()">✕</button></div>
       <form id="addForm" class="form-grid">
         <input id="titleInput" class="input" placeholder="عنوان الإعلان (مثال: iPhone 15 Pro)" required />
-        <input id="catInput" class="input" placeholder="نوع المنتج (اكتبه بنفسك، مثال: هاتف، سيارة، ثلاجة)" maxlength="30" required />
+        <input id="catInput" class="input" placeholder="نوع المنتج (اكتبه بنفسك، مثال: هاتف، سيارة، ثلاجة)" maxlength="30" list="catList" required /><datalist id="catList"><option value="نساء"><option value="رجال"><option value="رياضة"><option value="ألعاب الأطفال"><option value="المنزل + الحيوانات"><option value="سيارات"><option value="موبايلات"><option value="أثاث"></datalist>
         <input id="priceInput" class="input" type="number" min="0" placeholder="السعر بالدينار الأردني" required />
         <input id="cityInput" class="input" list="cityList" placeholder="المدينة (مثال: عمّان، إربد، الزرقاء)" required /><datalist id="cityList"><option value="عمّان"><option value="إربد"><option value="الزرقاء"><option value="العقبة"><option value="السلط"><option value="مادبا"><option value="الكرك"><option value="الطفيلة"><option value="معان"><option value="جرش"><option value="عجلون"><option value="المفرق"><option value="الرصيفة"><option value="الرمثا"><option value="وادي السير"><option value="البقعة"><option value="سحاب"><option value="الأزرق"></datalist>
         <input id="areaInput" class="input" placeholder="المنطقة / الحي (مثال: خلدا، الجبيهة)" maxlength="40" required />
@@ -338,7 +345,183 @@
     </form>
   </section>
 
+  <div id="siteModal" class="modal-overlay" onclick="if(event.target === this) this.classList.remove('open')">
+    <div class="modal-box">
+      <div class="modal-header"><h2>⚙️ الإعدادات</h2><button class="btn btn-ghost btn-sm" onclick="document.getElementById('siteModal').classList.remove('open')">✕</button></div>
+      <label class="form-grid"><b>اللغة</b>
+        <select id="langSelect" class="input" onchange="setLang(this.value)">
+          <option value="auto">تلقائي حسب البلد</option><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="tr">Türkçe</option>
+        </select></label>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
+  <script>
+  /* ===== لغات الواجهة: تلقائياً حسب البلد، ويمكن تغييرها من الإعدادات ===== */
+  (function () {
+    const LANGS = ["ar", "en", "fr", "es", "de", "tr"];
+    // البلد من المنطقة الزمنية للجهاز (بدون طلب إذن الموقع)، وإلا لغة الجهاز
+    const byZone = {
+      ar: "Amman Riyadh Dubai Muscat Qatar Bahrain Kuwait Aden Baghdad Damascus Beirut Gaza Hebron Cairo Tripoli Tunis Algiers Casablanca El_Aaiun Khartoum Nouakchott Mogadishu Djibouti",
+      en: "London Dublin New_York Chicago Denver Los_Angeles Phoenix Sydney Melbourne Auckland",
+      fr: "Paris Dakar Abidjan", es: "Madrid Mexico_City Bogota Lima Santiago Buenos_Aires Caracas",
+      de: "Berlin Vienna Zurich", tr: "Istanbul"
+    };
+    function auto() {
+      const city = String(Intl.DateTimeFormat().resolvedOptions().timeZone || "").split("/").pop();
+      for (const l in byZone) if (byZone[l].split(" ").includes(city)) return l;
+      const n = (navigator.language || "ar").slice(0, 2).toLowerCase();
+      return LANGS.includes(n) ? n : "en";
+    }
+    let saved = "auto"; try { saved = localStorage.getItem("elcarto_lang") || "auto"; } catch (e) {}
+    const lang = LANGS.includes(saved) ? saved : auto();
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+
+    window.openSiteSettings = () => { document.getElementById("langSelect").value = saved; document.getElementById("siteModal").classList.add("open"); };
+    window.setLang = v => { try { localStorage.setItem("elcarto_lang", v); } catch (e) {} location.reload(); };
+    if (lang === "ar") return;
+
+    // الترتيب: en | fr | es | de | tr
+    const D = `
+ابحث عن سيارة، موبايل، أثاث...|Search cars, phones, furniture...|Voiture, téléphone, meuble...|Busca coches, móviles, muebles...|Auto, Handy, Möbel suchen...|Araba, telefon, mobilya ara...
+بحث|Search|Chercher|Buscar|Suchen|Ara
+الوضع الليلي|Dark mode|Mode sombre|Modo oscuro|Dunkelmodus|Koyu mod
+➕ إضافة إعلان|➕ Add listing|➕ Ajouter une annonce|➕ Publicar anuncio|➕ Anzeige erstellen|➕ İlan ekle
+🤖 اسأل المساعد|🤖 Ask assistant|🤖 Assistant|🤖 Asistente|🤖 Assistent|🤖 Asistana sor
+🔐 تسجيل الدخول|🔐 Sign in|🔐 Connexion|🔐 Iniciar sesión|🔐 Anmelden|🔐 Giriş yap
+📦 الطلبات|📦 Orders|📦 Commandes|📦 Pedidos|📦 Bestellungen|📦 Siparişler
+🛡️ الإدارة|🛡️ Admin|🛡️ Admin|🛡️ Administración|🛡️ Verwaltung|🛡️ Yönetim
+خروج|Sign out|Déconnexion|Salir|Abmelden|Çıkış
+👑 المسؤول|👑 Owner|👑 Propriétaire|👑 Propietario|👑 Inhaber|👑 Sahip
+🛡️ مسؤول|🛡️ Admin|🛡️ Admin|🛡️ Admin|🛡️ Admin|🛡️ Yönetici
+🛒 مشتري|🛒 Buyer|🛒 Acheteur|🛒 Comprador|🛒 Käufer|🛒 Alıcı
+أنت|You|Vous|Tú|Du|Sen
+التصنيفات|Categories|Catégories|Categorías|Kategorien|Kategoriler
+كل|All|Tout|Todo|Alle|Tümü
+نساء|Women|Femmes|Mujer|Damen|Kadın
+رجال|Men|Hommes|Hombre|Herren|Erkek
+رياضة|Sports|Sport|Deporte|Sport|Spor
+ألعاب الأطفال|Kids' toys|Jouets|Juguetes|Spielzeug|Oyuncak
+المنزل + الحيوانات|Home + Pets|Maison + Animaux|Hogar + Mascotas|Haus + Tiere|Ev + Evcil Hayvan
+سيارات|Cars|Voitures|Coches|Autos|Araçlar
+موبايلات|Phones|Téléphones|Móviles|Handys|Telefonlar
+لابتوبات|Laptops|Ordinateurs|Portátiles|Laptops|Dizüstü
+أثاث|Furniture|Meubles|Muebles|Möbel|Mobilya
+⭐ إعلاناتي|⭐ My listings|⭐ Mes annonces|⭐ Mis anuncios|⭐ Meine Anzeigen|⭐ İlanlarım
+سوقك الذكي للبيع والشراء|Your smart marketplace|Votre marché intelligent|Tu mercado inteligente|Dein smarter Marktplatz|Akıllı alışveriş pazarınız
+تصفّح الإعلانات التي تنشرها الإدارة، وأرسل طلب شراء بحسابك، واسأل المساعد الذكي ليبحث ويقارن ويقدّر السعر العادل.|Browse listings, send a purchase request, and let the assistant search, compare and estimate fair prices.|Parcourez les annonces, envoyez une demande d'achat et laissez l'assistant chercher, comparer et estimer.|Explora los anuncios, envía una solicitud de compra y deja que el asistente busque, compare y calcule precios.|Stöbere in Anzeigen, sende Kaufanfragen und lass den Assistenten suchen, vergleichen und Preise schätzen.|İlanlara göz atın, satın alma isteği gönderin; asistan arasın, karşılaştırsın ve fiyat tahmin etsin.
+إعلان|listings|annonces|anuncios|Anzeigen|ilan
+عضو|members|membres|miembros|Mitglieder|üye
+متصل الآن|online now|en ligne|en línea|online|çevrimiçi
+تصنيف|categories|catégories|categorías|Kategorien|kategori
+الإعلانات المتوفرة|Available listings|Annonces disponibles|Anuncios disponibles|Verfügbare Anzeigen|Mevcut ilanlar
+لا توجد إعلانات مطابقة.|No matching listings.|Aucune annonce.|No hay anuncios.|Keine passenden Anzeigen.|Uygun ilan yok.
+© Elcarto Market — الإعلانات تنشرها الإدارة فقط|© Elcarto Market — listings are posted by admins only|© Elcarto Market — annonces publiées par l'administration|© Elcarto Market — solo la administración publica|© Elcarto Market — nur die Verwaltung veröffentlicht|© Elcarto Market — ilanları yalnızca yönetim yayınlar
+🛒 اشترِ الآن|🛒 Buy now|🛒 Acheter|🛒 Comprar|🛒 Jetzt kaufen|🛒 Satın al
+✏️ تعديل|✏️ Edit|✏️ Modifier|✏️ Editar|✏️ Bearbeiten|✏️ Düzenle
+📷 صورة|📷 Photo|📷 Photo|📷 Foto|📷 Foto|📷 Fotoğraf
+🖼️ معرض|🖼️ Gallery|🖼️ Galerie|🖼️ Galería|🖼️ Galerie|🖼️ Galeri
+🗑️ حذف|🗑️ Delete|🗑️ Supprimer|🗑️ Eliminar|🗑️ Löschen|🗑️ Sil
+🔗 رابط الإعلان|🔗 Listing link|🔗 Lien|🔗 Enlace|🔗 Link|🔗 Bağlantı
+إضافة إعلان جديد|New listing|Nouvelle annonce|Nuevo anuncio|Neue Anzeige|Yeni ilan
+تعديل الإعلان|Edit listing|Modifier l'annonce|Editar anuncio|Anzeige bearbeiten|İlanı düzenle
+حفظ التعديلات|Save changes|Enregistrer|Guardar cambios|Speichern|Kaydet
+نشر الإعلان|Publish|Publier|Publicar|Veröffentlichen|Yayınla
+عنوان الإعلان (مثال: iPhone 15 Pro)|Title (e.g. iPhone 15 Pro)|Titre (ex. iPhone 15 Pro)|Título (ej. iPhone 15 Pro)|Titel (z. B. iPhone 15 Pro)|Başlık (ör. iPhone 15 Pro)
+نوع المنتج (اكتبه بنفسك، مثال: هاتف، سيارة، ثلاجة)|Product type (e.g. phone, car)|Type de produit|Tipo de producto|Produktart|Ürün türü
+السعر بالدينار الأردني|Price in JOD|Prix en JOD|Precio en JOD|Preis in JOD|Fiyat (JOD)
+المدينة (مثال: عمّان، إربد، الزرقاء)|City|Ville|Ciudad|Stadt|Şehir
+المنطقة / الحي (مثال: خلدا، الجبيهة)|Area|Quartier|Barrio|Stadtteil|Semt
+رقم الهاتف (مثال: 0791234567)|Phone number|Téléphone|Teléfono|Telefonnummer|Telefon
+وصف مختصر للحالة والمواصفات...|Short description...|Brève description...|Descripción breve...|Kurze Beschreibung...|Kısa açıklama...
+📷 صور المنتج (حتى 20 صورة)|📷 Photos (up to 20)|📷 Photos (20 max)|📷 Fotos (hasta 20)|📷 Fotos (max. 20)|📷 Fotoğraflar (en çok 20)
+📷 تصوير المنتج بالكاميرا|📷 Take a photo|📷 Prendre une photo|📷 Hacer foto|📷 Foto aufnehmen|📷 Fotoğraf çek
+🖼️ اختيار من الاستوديو / الجهاز|🖼️ Choose from device|🖼️ Choisir un fichier|🖼️ Elegir del dispositivo|🖼️ Vom Gerät wählen|🖼️ Cihazdan seç
+📷 تصوير المنتج|📷 Camera|📷 Appareil photo|📷 Cámara|📷 Kamera|📷 Kamera
+🔄 تبديل الكاميرا|🔄 Switch camera|🔄 Changer|🔄 Cambiar|🔄 Wechseln|🔄 Değiştir
+إلغاء|Cancel|Annuler|Cancelar|Abbrechen|İptal
+التقاط|Capture|Capturer|Capturar|Aufnehmen|Çek
+🗑️ حذف الصورة|🗑️ Delete photo|🗑️ Supprimer|🗑️ Eliminar foto|🗑️ Foto löschen|🗑️ Fotoğrafı sil
+✕ إغلاق|✕ Close|✕ Fermer|✕ Cerrar|✕ Schließen|✕ Kapat
+مرحباً بك في Elcarto|Welcome to Elcarto|Bienvenue sur Elcarto|Bienvenido a Elcarto|Willkommen bei Elcarto|Elcarto'ya hoş geldiniz
+تسجيل الدخول|Sign in|Connexion|Iniciar sesión|Anmelden|Giriş
+حساب جديد|New account|Créer un compte|Cuenta nueva|Neues Konto|Yeni hesap
+الاسم الظاهر للناس|Display name|Nom affiché|Nombre visible|Anzeigename|Görünen ad
+البريد الإلكتروني|Email|E-mail|Correo|E-Mail|E-posta
+كلمة المرور (6 أحرف على الأقل)|Password (min. 6)|Mot de passe (6 min.)|Contraseña (mín. 6)|Passwort (min. 6)|Şifre (en az 6)
+دخول|Sign in|Se connecter|Entrar|Anmelden|Giriş yap
+إنشاء الحساب|Create account|Créer le compte|Crear cuenta|Konto erstellen|Hesap oluştur
+🛒 طلب شراء|🛒 Purchase request|🛒 Demande d'achat|🛒 Solicitud de compra|🛒 Kaufanfrage|🛒 Satın alma isteği
+رقم هاتفك للتواصل (مثال: 0791234567)|Your phone number|Votre téléphone|Tu teléfono|Deine Telefonnummer|Telefonunuz
+ملاحظة للبائع (اختياري)|Note to seller (optional)|Note au vendeur|Nota al vendedor|Notiz an Verkäufer|Satıcıya not
+إرسال طلب الشراء|Send request|Envoyer|Enviar solicitud|Anfrage senden|Gönder
+📦 الطلبات|📦 Orders|📦 Commandes|📦 Pedidos|📦 Bestellungen|📦 Siparişler
+🛡️ لوحة الإدارة|🛡️ Admin panel|🛡️ Administration|🛡️ Panel de administración|🛡️ Verwaltung|🛡️ Yönetim paneli
+الأعضاء|Members|Membres|Miembros|Mitglieder|Üyeler
+ابحث عن عضو بالاسم|Search member by name|Chercher un membre|Buscar miembro|Mitglied suchen|Üye ara
+لا يوجد أعضاء مطابقون.|No matching members.|Aucun membre.|Sin miembros.|Keine Mitglieder.|Üye yok.
+إزالة الإدارة|Remove admin|Retirer admin|Quitar admin|Admin entfernen|Yöneticiliği kaldır
+جعله مسؤولاً|Make admin|Nommer admin|Hacer admin|Zum Admin machen|Yönetici yap
+🗑️ حذف الحساب|🗑️ Delete account|🗑️ Supprimer le compte|🗑️ Eliminar cuenta|🗑️ Konto löschen|🗑️ Hesabı sil
+لا توجد طلبات.|No orders.|Aucune commande.|Sin pedidos.|Keine Bestellungen.|Sipariş yok.
+سجّل الدخول لعرض طلباتك.|Sign in to see your orders.|Connectez-vous.|Inicia sesión para ver pedidos.|Bitte anmelden.|Giriş yapın.
+لا توجد طلبات واردة.|No incoming orders.|Aucune demande reçue.|Sin pedidos recibidos.|Keine eingehenden Anfragen.|Gelen istek yok.
+لم ترسل أي طلب شراء بعد.|No requests sent yet.|Aucune demande envoyée.|Aún no has enviado solicitudes.|Noch keine Anfragen.|Henüz istek yok.
+قبول|Accept|Accepter|Aceptar|Annehmen|Kabul et
+رفض|Reject|Refuser|Rechazar|Ablehnen|Reddet
+مساعد Elcarto الذكي|Elcarto Assistant|Assistant Elcarto|Asistente Elcarto|Elcarto-Assistent|Elcarto Asistanı
+يفهم لهجتك، يبحث ويقارن ويقدّر الأسعار، ويتعلم من تقييمك|Searches, compares and estimates prices|Cherche, compare et estime les prix|Busca, compara y calcula precios|Sucht, vergleicht und schätzt Preise|Arar, karşılaştırır, fiyat tahmin eder
+اختياري:|Optional:|Facultatif :|Opcional:|Optional:|İsteğe bağlı:
+أدخل مفتاح Claude API (يبدأ بـ sk-ant-) أو مفتاح Gemini للحصول على محادثة حرة بأي موضوع وأي لغة وبأسلوب بشري كامل. بدونه يعمل المساعد بذكاء محلي: إعلانات الموقع + معلومات عامة (دول، عواصم، كتب، تاريخ، حروب، قصص) + محادثة أساسية.|Add a Claude API key (sk-ant-) or a Gemini key for free chat in any language. Without it, the built-in assistant works.|Ajoutez une clé Claude ou Gemini pour discuter librement. Sinon, l'assistant intégré fonctionne.|Añade una clave de Claude o Gemini para chat libre. Sin ella funciona el asistente integrado.|Mit Claude- oder Gemini-Schlüssel freier Chat. Ohne läuft der eingebaute Assistent.|Serbest sohbet için Claude veya Gemini anahtarı ekleyin. Anahtarsız yerleşik asistan çalışır.
+Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|Clé Claude ou Gemini|Clave Claude o Gemini|Claude- oder Gemini-Schlüssel|Claude veya Gemini anahtarı
+حفظ الإعدادات|Save settings|Enregistrer|Guardar|Speichern|Kaydet
+مثال: بدي ايفون بعمّان أقل من 300، أو قارن، أو كم سعر عادل...|e.g. iPhone in Amman under 300|ex. iPhone à Amman moins de 300|ej. iPhone en Amán por menos de 300|z. B. iPhone in Amman unter 300|ör. Amman'da 300 altı iPhone
+إرسال|Send|Envoyer|Enviar|Senden|Gönder
+أهلاً فيك! أنا كارتو، مساعد Elcarto الذكي 👋|Hi! I'm Carto, Elcarto's assistant 👋 Ask me to find, compare or price items.|Bonjour ! Je suis Carto, l'assistant d'Elcarto 👋|¡Hola! Soy Carto, el asistente de Elcarto 👋|Hallo! Ich bin Carto, der Elcarto-Assistent 👋|Merhaba! Ben Carto, Elcarto asistanı 👋
+الإعدادات|Settings|Paramètres|Ajustes|Einstellungen|Ayarlar
+⚙️ الإعدادات|⚙️ Settings|⚙️ Paramètres|⚙️ Ajustes|⚙️ Einstellungen|⚙️ Ayarlar
+اللغة|Language|Langue|Idioma|Sprache|Dil
+تلقائي حسب البلد|Automatic (by country)|Automatique (selon le pays)|Automático (según el país)|Automatisch (nach Land)|Otomatik (ülkeye göre)
+تم تسجيل الخروج|Signed out|Déconnecté|Sesión cerrada|Abgemeldet|Çıkış yapıldı
+تم حذف الإعلان|Listing deleted|Annonce supprimée|Anuncio eliminado|Anzeige gelöscht|İlan silindi
+تم نشر إعلانك 🎉|Published 🎉|Publié 🎉|Publicado 🎉|Veröffentlicht 🎉|Yayınlandı 🎉
+تم حفظ التعديلات ✅|Saved ✅|Enregistré ✅|Guardado ✅|Gespeichert ✅|Kaydedildi ✅
+حذف هذا الإعلان نهائياً؟|Delete this listing permanently?|Supprimer cette annonce ?|¿Eliminar este anuncio?|Anzeige endgültig löschen?|Bu ilan silinsin mi?
+تم حذف الحساب|Account deleted|Compte supprimé|Cuenta eliminada|Konto gelöscht|Hesap silindi
+لا يمكن حذف هذا الحساب|This account can't be deleted|Suppression impossible|No se puede eliminar|Konto kann nicht gelöscht werden|Bu hesap silinemez
+تم حذف هذا الحساب من قبل الإدارة|This account was deleted by an admin|Compte supprimé par l'admin|Cuenta eliminada por la administración|Konto von der Verwaltung gelöscht|Hesap yönetim tarafından silindi
+سجّل الدخول أولاً لإتمام الشراء|Sign in to buy|Connectez-vous pour acheter|Inicia sesión para comprar|Zum Kaufen anmelden|Satın almak için giriş yapın
+تم إرسال طلب الشراء ✅ سيتواصل معك البائع على رقمك|Request sent ✅ The seller will contact you|Demande envoyée ✅|Solicitud enviada ✅|Anfrage gesendet ✅|İstek gönderildi ✅
+البريد أو كلمة المرور غير صحيحة.|Wrong email or password.|E-mail ou mot de passe incorrect.|Correo o contraseña incorrectos.|E-Mail oder Passwort falsch.|E-posta veya şifre hatalı.
+هذا البريد مسجّل مسبقاً، سجّل الدخول.|Email already registered, sign in.|E-mail déjà inscrit.|Correo ya registrado.|E-Mail bereits registriert.|E-posta zaten kayıtlı.`;
+    const col = { en: 1, fr: 2, es: 3, de: 4, tr: 5 }[lang], map = new Map();
+    D.trim().split("\n").forEach(r => { const c = r.split("|"); map.set(c[0], c[col]); });
+    const word = k => map.get(k) || k;
+    function tr(s) {
+      const k = s.trim(); if (!k) return s;
+      let v = map.get(k), m;
+      if (!v && k.startsWith("أهلاً فيك! أنا كارتو")) v = word("أهلاً فيك! أنا كارتو، مساعد Elcarto الذكي 👋");
+      if (!v && (m = k.match(/^(\d+) إعلان$/))) v = m[1] + " " + word("إعلان");
+      if (!v && (m = k.match(/^📦 الطلبات \((\d+)\)$/))) v = word("📦 الطلبات") + " (" + m[1] + ")";
+      if (!v && /د\.أ/.test(k)) v = k.replace(/د\.أ/g, "JOD");
+      return v ? s.replace(k, () => v) : s;
+    }
+    // لا نترجم ما كتبه المستخدمون
+    const SKIP = "script,style,textarea,.msg.user,.listing>strong,.listing>.muted,.owner-line,.mem-row b,.ord-top b";
+    function walk(n) {
+      if (n.nodeType === 3) { if (n.parentElement && !n.parentElement.closest(SKIP)) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; } return; }
+      if (n.nodeType !== 1 || n.matches("script,style")) return;
+      for (const a of ["placeholder", "title", "aria-label"]) if (n.hasAttribute(a)) { const o = n.getAttribute(a), v = tr(o); if (v !== o) n.setAttribute(a, v); }
+      n.childNodes.forEach(walk);
+    }
+    const ask = window.confirm.bind(window);
+    window.confirm = s => ask(tr(String(s)));
+    new MutationObserver(list => list.forEach(m => m.type === "childList" ? m.addedNodes.forEach(walk) : walk(m.target)))
+      .observe(document.body, { childList: true, subtree: true, characterData: true });
+    walk(document.body);
+  })();
+  </script>
 
   <script>
     const defaultListings = [
@@ -562,16 +745,18 @@
       if (!confirm("حذف هذا الإعلان نهائياً؟")) return;
       listings = listings.filter(l => l.id !== id); saveData(); if (cloud.on) cloud.del(id); renderListings(); toast("تم حذف الإعلان");
     }
-    function setCat(c) { catFilter = c; mineOnly = false; renderListings(); }
+    function setCat(c) { catFilter = c; mineOnly = false; renderListings(); document.querySelector(".listings-card").scrollIntoView({ behavior: "smooth" }); }
+    const MAIN_CATS = ["نساء", "رجال", "رياضة", "ألعاب الأطفال", "المنزل + الحيوانات", "سيارات", "موبايلات", "أثاث"];
     function setMine() { if (!me()) return openAuth("login"); mineOnly = !mineOnly; catFilter = "all"; renderListings(); }
 
     function renderListings() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const cats = [...new Set(listings.map(l => l.cat))];
+      const tabs = [...new Set(MAIN_CATS.concat(cats))];
       document.getElementById("filters").innerHTML =
-        `<button class="fchip ${catFilter === "all" && !mineOnly ? "on" : ""}" onclick="setCat('all')">الكل</button>` +
-        cats.map(c => `<button class="fchip ${catFilter === c && !mineOnly ? "on" : ""}" onclick="setCat(this.dataset.c)" data-c="${escH(c)}">${escH(c)}</button>`).join("") +
-        (me() ? `<button class="fchip ${mineOnly ? "on" : ""}" onclick="setMine()">⭐ إعلاناتي</button>` : "");
+        `<button class="cat-tab ${catFilter === "all" && !mineOnly ? "on" : ""}" onclick="setCat('all')">كل</button>` +
+        tabs.map(c => `<button class="cat-tab ${catFilter === c && !mineOnly ? "on" : ""}" onclick="setCat(this.dataset.c)" data-c="${escH(c)}">${escH(c)}</button>`).join("") +
+        (me() ? `<button class="cat-tab ${mineOnly ? "on" : ""}" onclick="setMine()">⭐ إعلاناتي</button>` : "");
       const filtered = listings.filter(item =>
         (catFilter === "all" || item.cat === catFilter) && (!mineOnly || isMine(item)) &&
         (!q || item.title.toLowerCase().includes(q) || item.cat.toLowerCase().includes(q) || item.city.toLowerCase().includes(q) || (item.area || "").toLowerCase().includes(q) || item.desc.toLowerCase().includes(q)));
@@ -847,8 +1032,29 @@
       return [...new Set(out)];
     }
 
+    // توحيد كلمات اللهجات العامية إلى الصيغة التي يفهمها المحرك (تُكتب هنا بعد التطبيع: ه بدل ة، ي بدل ى و ئ)
+    const DIALECT = {};
+    [["بدي","عايز عايزه عاوز عاوزه ابغا ابا ابغاه بغيت باغي نبي نبغي حابب حابه داير دايره اشتي"],
+     ["بدنا","عايزين عاوزين نبغا بغينا"],
+     ["كم سعر","بكام بقديش قديش اديش بشحال شحال بيش"],
+     ["شو","ايه ايش وش شنو اشنو شني"],
+     ["وين","فين"],
+     ["كيفك","ازيك ازيكم اشلونك شلونكم كيفكم لاباس"],
+     ["منيح","كويس كويسه مليح مليحه باهي زين زينه خوش"],
+     ["كتير","اوي خالص وايد واجد هوايه هواي بزاف برشا مره"],
+     ["سياره","عربيه العربيه موتر طوموبيل طونوبيل كرهبه"],
+     ["سيارات","عربيات العربيات مواتر"],
+     ["موبايل","محمول المحمول موبيل بورتابل"],
+     ["ثلاجه","تلاجه التلاجه براد البراد"],
+     ["وريني","ورجيني فرجيني وريلي ورني"],
+     ["الان","دلوقتي هلق هسه هسا الحين دابا توا"],
+     ["شكرا","متشكر متشكره مشكوره"]
+    ].forEach(([to, words]) => words.split(" ").forEach(w => DIALECT[w] = to));
+    "الان وين".split(" ").forEach(w => STOP.add(w));
+    const unDialect = s => s.split(" ").map(w => DIALECT[w] || DIALECT[w.replace(/^و/, "")] || w).join(" ");
+
     function parseQuery(text) {
-      let qn = nrm(text);
+      let qn = unDialect(nrm(text));
       qn = qn
         .replace(/(\d+(?:\.\d+)?)\s*(?:الاف|الف|k)(?=\s|$)/g, (m, n) => " " + String(parseFloat(n) * 1000) + " ")
         .replace(/(^|\s)الفين(?=\s|$)/g, " 2000 ")
@@ -2190,6 +2396,7 @@
 - تعرف الكثير: الدول وعواصمها، الكتب والكتّاب، القصص، التاريخ والأحداث والحروب، العلوم، الثقافة، الرياضة، البرمجة، الترجمة وغيرها. في المواضيع الخلافية أو الحساسة اعرض الوقائع بحياد واحترام. وإن كان الحدث حديثاً جداً فنبّه أن معلوماتك قد لا تكون محدّثة.
 شرح استخدام الموقع (إذا سأل المستخدم): 1) البحث من الشريط العلوي ثم «بحث». 2) كل بطاقة فيها الصورة والسعر والمدينة والوصف، واضغط الصورة لتكبيرها. 3) «➕ إضافة إعلان» (للمسؤولين فقط): العنوان، نوع المنتج، المدينة، المنطقة، الهاتف، السعر بالدينار، المدينة، الوصف، حتى 20 صورة بالكاميرا أو المعرض، ثم «نشر الإعلان». 4) «صوّر المنتج» أو «إضافة من المعرض» لإضافة صور لإعلان موجود. 5) «🔗 رابط الإعلان» ينقل للإعلان. 6) هذا المساعد يبحث ويقارن ويقدّر الأسعار ويعلّم التفاوض. الإعلانات والصور تُحفظ في متصفح الجهاز فقط.
 القواعد:
+- افهم كل اللهجات العامية والكتابة بالأحرف اللاتينية (عربيزي) والأخطاء الإملائية، ولا تطلب من المستخدم الكتابة بالفصحى.
 - أجب دائماً بنفس لغة آخر رسالة كتبها المستخدم (أي لغة في العالم). وطابق لهجة المستخدم بدقة: إن كتب بلهجة عربية (خليجية، مصرية، شامية، عراقية، مغاربية، سودانية، يمنية...) أو بأي لغة/لهجة أخرى فرد بنفس اللغة واللهجة بشكل طبيعي دون تحويلها للفصحى إلا إن طلب ذلك. بوضوح وبحجم مناسب للسؤال (قصير للأسئلة السريعة، وأطول للقصص والشرح، ولا تتجاوز 350 كلمة ما لم يُطلب).
 - عند الحديث عن إعلانات الموقع اعتمد فقط على الإعلانات المتوفرة أدناه ولا تخترع إعلانات أو أسعاراً.
 - الأسئلة العامة (حساب، معلومات، ترجمة، شرح، نصائح) أجب عنها مباشرة وبدقة ومنطق سليم: فكّر خطوة بخطوة، تحقق من الحسابات والمعلومات قبل الإجابة، ولا تخمّن، وإذا لم تكن متأكداً فقل ذلك صراحة. لا تقل «ما لقيت إعلان» لسؤال لا علاقة له بالإعلانات.
@@ -2234,7 +2441,6 @@ ${String(local.text || '').slice(0, 1200)}`;
             body: JSON.stringify({
               model: "claude-sonnet-5-5",
               max_tokens: 1400,
-              temperature: 0.7,
               system,
               messages: contents.map(c => ({ role: c.role === "model" ? "assistant" : "user", content: c.parts[0].text }))
             })
@@ -2255,7 +2461,7 @@ ${String(local.text || '').slice(0, 1200)}`;
         } catch (e) { /* fall back to local logic */ }
         return null;
       }
-      for (const model of ["gemini-2.0-flash", "gemini-1.5-flash"]) {
+      for (const model of ["gemini-3.8-flash", "gemini-3.6-flash"]) {
         try {
           const ctrl = new AbortController();
           const timer = setTimeout(() => ctrl.abort(), 15000);
@@ -2542,7 +2748,7 @@ ${String(local.text || '').slice(0, 1200)}`;
       const m = users.find(x => x.id === uid);
       if (!isAdmin() || !cloud.delMember || !m || isAdminMember(m) || uid === me().id) return toast("لا يمكن حذف هذا الحساب", "err");
       if (!confirm(`حذف حساب "${m.name}" نهائياً؟ سيُحذف من الأعضاء وتُحذف طلباته ويُطرد فوراً إن كان متصلاً.`)) return;
-      cloud.delMember(uid).then(() => toast("تم حذف الحساب")).catch(() => toast("تعذّر حذف الحساب", "err"));
+      cloud.delMember(uid).then(() => toast("تم حذف الحساب")).catch(e => toast(e && e.code === "permission-denied" ? "قواعد Firebase تمنع الحذف: انشر ملف firestore.rules" : "تعذّر حذف الحساب (" + ((e && e.code) || "خطأ") + ")", "err"));
     }
     function openAdmin() { adminQ = ""; renderAdmin(); openM("adminModal"); }
     function toggleAdmin(uid) {
@@ -2610,7 +2816,7 @@ ${String(local.text || '').slice(0, 1200)}`;
           await F.deleteDoc(F.doc(db, "members", uid));
           try { const sn = await F.getDocs(F.query(F.collection(db, "orders"), F.where("buyerId", "==", uid))); await Promise.all(sn.docs.map(d => F.deleteDoc(d.ref))); } catch (e) {}
         };
-        let adminUnsub = null, orderUnsubs = [], delUnsub = null;
+        let adminUnsub = null, orderUnsubs = [], delUnsub = null, memUnsub = null;
         const orderParts = {};
         const mergeOrders = () => {
           const mp = new Map(); Object.values(orderParts).flat().forEach(o => mp.set(o.id, o));
@@ -2631,6 +2837,10 @@ ${String(local.text || '').slice(0, 1200)}`;
           clearInterval(hb);
           if (delUnsub) { delUnsub(); delUnsub = null; }
           if (adminUnsub) { adminUnsub(); adminUnsub = null; }
+          if (memUnsub) { memUnsub(); memUnsub = null; }
+          members = []; cloud.membersLoaded = false;
+          if (u) memUnsub = F.onSnapshot(F.collection(db, "members"), snap => { members = snap.docs.map(d => ({ id: d.id, ...d.data() })); cloud.membersLoaded = true; refreshMembers(); }, () => {});
+          else refreshMembers();
           cloud.admins = []; cloud._asked = false;
           cloud.isOwner = !!(u && String(u.email || "").toLowerCase() === OWNER_EMAIL);
           if (u) {
@@ -2646,7 +2856,6 @@ ${String(local.text || '').slice(0, 1200)}`;
           startOrders(); renderUser(); renderListings();
         });
         F.onSnapshot(F.query(F.collection(db, "listings"), F.orderBy("id", "desc")), snap => { listings = snap.docs.map(d => cleanListing(d.data())); renderListings(); }, () => toast("تعذّر تحميل الإعلانات من الخادم", "err"));
-        F.onSnapshot(F.collection(db, "members"), snap => { members = snap.docs.map(d => ({ id: d.id, ...d.data() })); cloud.membersLoaded = true; refreshMembers(); }, () => {});
         setInterval(refreshMembers, 60000);
       } catch (e) {
         console.error(e); cloud.on = false;

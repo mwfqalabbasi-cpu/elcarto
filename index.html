@@ -2738,7 +2738,7 @@ ${String(local.text || '').slice(0, 1200)}`;
         <div class="muted">${Number(o.price).toLocaleString()} د.أ — ${new Date(o.createdAt || Date.now()).toLocaleDateString("ar")}</div>
         ${who === "buyer" ? `<div>👤 المشتري: ${escH(o.buyerName)} — 📞 <a href="tel:${escH(tel)}">${escH(o.phone)}</a></div>` : ""}
         ${o.note ? `<div class="muted">📝 ${escH(o.note)}</div>` : ""}
-        ${act && o.status === "new" ? `<div class="ord-act"><button class="btn btn-primary btn-sm" onclick="setOrder('${escH(o.id)}','accepted')">قبول</button><button class="btn btn-danger btn-sm" onclick="setOrder('${escH(o.id)}','rejected')">رفض</button></div>` : ""}</div>`;
+        ${act && o.status === "new" ? `<div class="ord-act"><button class="btn btn-primary btn-sm" onclick="setOrder(this.dataset.id,'accepted')" data-id="${escH(o.id)}">قبول</button><button class="btn btn-danger btn-sm" onclick="setOrder(this.dataset.id,'rejected')" data-id="${escH(o.id)}">رفض</button></div>` : ""}</div>`;
     }
     function setOrder(id, st) { if (cloud.setOrderStatus) cloud.setOrderStatus(id, st).catch(() => toast("تعذّر تحديث الطلب", "err")); }
     function renderOrders() {
@@ -2764,7 +2764,7 @@ ${String(local.text || '').slice(0, 1200)}`;
         (list.map(m => {
           const adm = isAdminMember(m), self = m.id === meId;
           return `<div class="mem-row"><div><b>${escH(m.name)}</b> ${self ? '<span class="pill">أنت</span>' : ""} ${adm || (self && cloud.isOwner) ? '<span class="pill role-admin">🛡️ مسؤول</span>' : cloud.sellers.includes(m.id) ? '<span class="pill role-seller">🏪 بائع</span>' : '<span class="pill">🛒 مشتري</span>'}</div>
-            <div class="actions">${(!adm && !self) ? `<button class="btn ${cloud.sellers.includes(m.id) ? "btn-ghost" : "btn-primary"} btn-sm" onclick="toggleSeller('${escH(m.id)}')">${cloud.sellers.includes(m.id) ? "سحب رتبة البائع" : "جعله بائعاً"}</button>` : ""}${(cloud.isOwner && !self && !String(m.email || "").toLowerCase().includes(OWNER_EMAIL)) ? `<button class="btn ${cloud.admins.includes(m.id) ? "btn-danger" : "btn-primary"} btn-sm" onclick="toggleAdmin('${escH(m.id)}')">${cloud.admins.includes(m.id) ? "إزالة الإدارة" : "جعله مسؤولاً"}</button>` : ""}${(!self && !adm) ? `<button class="btn btn-danger btn-sm" onclick="deleteMember('${escH(m.id)}')">🗑️ حذف الحساب</button>` : ""}</div></div>`;
+            <div class="actions">${(!adm && !self) ? `<button class="btn ${cloud.sellers.includes(m.id) ? "btn-ghost" : "btn-primary"} btn-sm" onclick="toggleSeller(this.dataset.id)" data-id="${escH(m.id)}">${cloud.sellers.includes(m.id) ? "سحب رتبة البائع" : "جعله بائعاً"}</button>` : ""}${(cloud.isOwner && !self && !String(m.email || "").toLowerCase().includes(OWNER_EMAIL)) ? `<button class="btn ${cloud.admins.includes(m.id) ? "btn-danger" : "btn-primary"} btn-sm" onclick="toggleAdmin(this.dataset.id)" data-id="${escH(m.id)}">${cloud.admins.includes(m.id) ? "إزالة الإدارة" : "جعله مسؤولاً"}</button>` : ""}${(!self && !adm) ? `<button class="btn btn-danger btn-sm" onclick="deleteMember(this.dataset.id)" data-id="${escH(m.id)}">🗑️ حذف الحساب</button>` : ""}</div></div>`;
         }).join("") || `<div class="muted">لا يوجد أعضاء مطابقون.</div>`) +
         `<div class="sec-h">📦 كل الطلبات (${cloud.orders.length})</div>` + (cloud.orders.map(o => orderCard(o, "buyer", true)).join("") || `<div class="muted">لا توجد طلبات.</div>`);
     }
@@ -2821,7 +2821,7 @@ ${String(local.text || '').slice(0, 1200)}`;
           F.setDoc(F.doc(db, "public_members", u.uid), pubProfile(cloud.user && cloud.user.name || "عضو", true), { merge: true }).catch(() => {});
         };
         const refreshMembers = () => {
-          users = pubMembers.map(m => ({ id: m.id, name: m.name || "عضو" }));
+          users = pubMembers.map(m => ({ id: m.id, name: String(m.name || "عضو") }));
           cloud.onlineCount = pubMembers.filter(m => m.online !== false && Date.now() - (m.lastSeen || 0) < ONLINE_MS).length;
           cloud.members = members;
           renderUser(); renderListings();

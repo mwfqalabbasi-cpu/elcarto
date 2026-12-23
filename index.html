@@ -621,7 +621,7 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
       return { ok: true, f: { title, cat, price, city, area, phone, desc } };
     }
     const isSafePhoto = p => typeof p === "string" && p.length < 120000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p);
-    function cleanListing(l) { l.photos = Array.isArray(l.photos) ? l.photos.filter(isSafePhoto).slice(0, 20) : []; l.price = Number(l.price) || 0; return l; }
+    function cleanListing(l) { l.id = Number(l.id) || 0; ["title", "cat", "city", "area", "desc", "phone"].forEach(k => l[k] = String(l[k] || "")); l.photos = Array.isArray(l.photos) ? l.photos.filter(isSafePhoto).slice(0, 20) : []; l.price = Number(l.price) || 0; return l; }
     function authLockLeft() { try { const o = JSON.parse(localStorage.getItem("elcarto_authfail") || "{}"); if (o.until && o.until > Date.now()) return Math.ceil((o.until - Date.now()) / 1000); } catch (e) {} return 0; }
     function authFail() { try { const o = JSON.parse(localStorage.getItem("elcarto_authfail") || "{}"), n = Date.now(), t = (o.t || []).filter(x => n - x < 600000); t.push(n); const r = { t }; if (t.length >= 5) r.until = n + 60000 * Math.min(30, Math.pow(2, t.length - 5)); localStorage.setItem("elcarto_authfail", JSON.stringify(r)); } catch (e) {} }
     function authOk() { try { localStorage.removeItem("elcarto_authfail"); } catch (e) {} }
@@ -726,7 +726,7 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
         users.push(u); localStorage.setItem("elcarto_users", JSON.stringify(users)); session = u.id;
       } else {
         const u = users.find(x => normEmail(x.email) === normEmail(email));
-        if (!u || u.hash !== await hashPw(pw, u.salt)) authFail(); return err("البريد أو كلمة المرور غير صحيحة.");
+        if (!u || u.hash !== await hashPw(pw, u.salt)) { authFail(); return err("البريد أو كلمة المرور غير صحيحة."); }
         session = u.id;
       }
       localStorage.setItem("elcarto_session", JSON.stringify(session));
@@ -2859,6 +2859,7 @@ ${String(local.text || '').slice(0, 1200)}`;
           await F.deleteDoc(F.doc(db, "sellers", uid));
           await F.setDoc(F.doc(db, "deleted", uid), { at: Date.now(), by: auth.currentUser.uid });
           await F.deleteDoc(F.doc(db, "members", uid));
+          await F.deleteDoc(F.doc(db, "public_members", uid)).catch(() => {});
           try { const sn = await F.getDocs(F.query(F.collection(db, "orders"), F.where("buyerId", "==", uid))); await Promise.all(sn.docs.map(d => F.deleteDoc(d.ref))); } catch (e) {}
         };
         let adminUnsub = null, orderUnsubs = [], delUnsub = null, memUnsub = null, pubMemUnsub = null, sellerUnsub = null;

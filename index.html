@@ -20,6 +20,13 @@
     .cat-tab.on{color:var(--text);font-weight:800}
     .cat-tab.on::after{content:"";position:absolute;inset-inline:0;bottom:4px;height:3px;border-radius:3px;background:var(--btn-grad)}
     .listings-card{scroll-margin-top:60px}
+    .listing-meta a{color:var(--primary);font-weight:700}
+    footer{padding-bottom:100px!important}
+    .verify-bar{display:none;margin:12px auto;max-width:640px;padding:14px;border:2px solid #f59e0b;border-radius:14px;background:var(--field);text-align:center}
+    .verify-bar .btn{margin:6px 4px 0}
+    .list-tools{display:flex;gap:8px;margin-bottom:14px}
+    .list-tools .input{flex:1;min-width:0}
+    button.listing-link{background:none;border:0;padding:0;cursor:pointer;font-family:inherit;align-self:flex-start}
     .container{width:100%;max-width:1160px;margin-inline:auto;padding:14px 16px}
     html{overflow-x:hidden}
     body{min-width:0}
@@ -201,6 +208,12 @@
   </header>
 
   <main class="container">
+    <div id="verifyBar" class="verify-bar" role="alert">
+      <div>⚠️ بريد المسؤول غير مفعّل. لن تستطيع النشر أو التعديل أو فتح الإدارة قبل تفعيله.</div>
+      <button type="button" class="btn btn-primary btn-sm" onclick="sendVerify()">📧 أرسل رابط التفعيل</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="checkVerify()">✅ فعّلت البريد</button>
+      <div id="verifyMsg" class="muted"></div>
+    </div>
     <section class="hero">
       <h1>سوقك الذكي للبيع والشراء</h1>
       <p>تصفّح الإعلانات المنشورة، وأرسل طلب شراء بحسابك، واسأل المساعد الذكي ليبحث ويقارن ويقدّر السعر العادل.</p>
@@ -214,6 +227,10 @@
     <div class="layout">
       <section class="card listings-card">
         <div class="section-title"><span>الإعلانات المتوفرة</span><span id="countBadge" class="pill">0 إعلان</span></div>
+        <div class="list-tools">
+          <select id="cityFilter" class="input" aria-label="المدينة" onchange="renderListings()"><option value="">كل المدن</option></select>
+          <select id="sortBy" class="input" aria-label="الترتيب" onchange="renderListings()"><option value="new">الأحدث</option><option value="cheap">الأرخص</option><option value="exp">الأغلى</option></select>
+        </div>
         <div id="listingsGrid" class="grid"></div>
       </section>
     </div>
@@ -224,13 +241,13 @@
     <div class="modal-box">
       <div class="modal-header"><h2 id="addTitle">إضافة إعلان جديد</h2><button class="btn btn-ghost btn-sm" onclick="closeAddModal()">✕</button></div>
       <form id="addForm" class="form-grid">
-        <input id="titleInput" class="input" placeholder="عنوان الإعلان (مثال: iPhone 15 Pro)" required />
+        <input id="titleInput" class="input" maxlength="80" placeholder="عنوان الإعلان (مثال: iPhone 15 Pro)" required />
         <input id="catInput" class="input" placeholder="نوع المنتج (اكتبه بنفسك، مثال: هاتف، سيارة، ثلاجة)" maxlength="30" list="catList" required /><datalist id="catList"><option value="نساء"><option value="رجال"><option value="رياضة"><option value="ألعاب الأطفال"><option value="المنزل + الحيوانات"><option value="سيارات"><option value="موبايلات"><option value="أثاث"></datalist>
         <input id="priceInput" class="input" type="number" min="0" placeholder="السعر بالدينار الأردني" required />
         <input id="cityInput" class="input" list="cityList" placeholder="المدينة (مثال: عمّان، إربد، الزرقاء)" required /><datalist id="cityList"><option value="عمّان"><option value="إربد"><option value="الزرقاء"><option value="العقبة"><option value="السلط"><option value="مادبا"><option value="الكرك"><option value="الطفيلة"><option value="معان"><option value="جرش"><option value="عجلون"><option value="المفرق"><option value="الرصيفة"><option value="الرمثا"><option value="وادي السير"><option value="البقعة"><option value="سحاب"><option value="الأزرق"></datalist>
         <input id="areaInput" class="input" placeholder="المنطقة / الحي (مثال: خلدا، الجبيهة)" maxlength="40" required />
         <input id="phoneInput" class="input" type="tel" inputmode="tel" placeholder="رقم الهاتف (مثال: 0791234567)" maxlength="16" required />
-        <textarea id="descInput" class="input" rows="3" placeholder="وصف مختصر للحالة والمواصفات..." required></textarea>
+        <textarea id="descInput" class="input" maxlength="1000" rows="3" placeholder="وصف مختصر للحالة والمواصفات..." required></textarea>
         <div id="photoBlock">
           <div class="muted" style="margin-bottom:6px;">📷 صور المنتج (حتى 20 صورة)</div>
           <div id="pendingThumbs" class="thumbs"></div>
@@ -249,7 +266,7 @@
       <div class="modal-header"><h2>مرحباً بك في Elcarto</h2><button class="btn btn-ghost btn-sm" onclick="closeAuth()">✕</button></div>
       <div class="tabs"><button id="tabLogin" class="on" onclick="setAuthMode('login')">تسجيل الدخول</button><button id="tabReg" onclick="setAuthMode('register')">حساب جديد</button></div>
       <form id="authForm" class="form-grid">
-        <input id="auName" class="input" placeholder="الاسم الظاهر للناس" autocomplete="name" />
+        <input id="auName" class="input" maxlength="40" placeholder="الاسم الظاهر للناس" autocomplete="name" />
                 <input id="auEmail" class="input" type="email" placeholder="البريد الإلكتروني" required autocomplete="email" />
         <div class="pw-wrap"><input id="auPass" class="input" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" required minlength="6" autocomplete="current-password" /><button type="button" class="pw-eye" id="pwEye" onclick="togglePw()" aria-label="إظهار كلمة المرور" title="إظهار/إخفاء كلمة المرور"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.06-5.94M9.9 4.24A10.4 10.4 0 0 1 12 4c7 0 11 7 11 7a19.7 19.7 0 0 1-3.17 4.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg></button></div>
         <div id="auErr" class="err"></div>
@@ -266,7 +283,7 @@
       <div id="buyInfo" class="muted" style="margin-bottom:10px"></div>
       <form id="buyForm" class="form-grid">
         <input id="buyPhone" class="input" type="tel" placeholder="رقم هاتفك للتواصل (مثال: 0791234567)" required minlength="8" />
-        <textarea id="buyNote" class="input" rows="3" placeholder="ملاحظة للبائع (اختياري)"></textarea>
+        <textarea id="buyNote" class="input" maxlength="500" rows="3" placeholder="ملاحظة للبائع (اختياري)"></textarea>
         <button class="btn btn-primary" type="submit">إرسال طلب الشراء</button>
       </form>
     </div>
@@ -391,6 +408,18 @@
     const D = `
 ابحث عن سيارة، موبايل، أثاث...|Search cars, phones, furniture...|Voiture, téléphone, meuble...|Busca coches, móviles, muebles...|Auto, Handy, Möbel suchen...|Araba, telefon, mobilya ara...
 بحث|Search|Chercher|Buscar|Suchen|Ara
+كل المدن|All cities|Toutes les villes|Todas las ciudades|Alle Städte|Tüm şehirler
+المدينة|City|Ville|Ciudad|Stadt|Şehir
+الترتيب|Sort|Trier|Ordenar|Sortieren|Sırala
+الأحدث|Newest|Plus récentes|Más recientes|Neueste|En yeni
+الأرخص|Cheapest|Moins chères|Más baratos|Günstigste|En ucuz
+الأغلى|Most expensive|Plus chères|Más caros|Teuerste|En pahalı
+🔗 مشاركة|🔗 Share|🔗 Partager|🔗 Compartir|🔗 Teilen|🔗 Paylaş
+تم نسخ الرابط ✅|Link copied ✅|Lien copié ✅|Enlace copiado ✅|Link kopiert ✅|Bağlantı kopyalandı ✅
+هذا الإعلان لم يعد موجوداً|This listing no longer exists|Cette annonce n'existe plus|Este anuncio ya no existe|Diese Anzeige existiert nicht mehr|Bu ilan artık yok
+جارِ تحميل الإعلانات...|Loading listings...|Chargement des annonces...|Cargando anuncios...|Anzeigen werden geladen...|İlanlar yükleniyor...
+تعذّر الاتصال بالخادم، تأكد من الإنترنت ثم حدّث الصفحة.|Cannot reach the server. Check your internet and refresh the page.|Serveur injoignable. Vérifiez votre connexion et actualisez.|No se puede conectar. Revisa tu internet y recarga la página.|Server nicht erreichbar. Internet prüfen und neu laden.|Sunucuya ulaşılamıyor. İnterneti kontrol edip sayfayı yenileyin.
+هل تريد حذف هذه الصورة؟|Delete this photo?|Supprimer cette photo ?|¿Eliminar esta foto?|Dieses Foto löschen?|Bu fotoğraf silinsin mi?
 الوضع الليلي|Dark mode|Mode sombre|Modo oscuro|Dunkelmodus|Koyu mod
 ➕ إضافة إعلان|➕ Add listing|➕ Ajouter une annonce|➕ Publicar anuncio|➕ Anzeige erstellen|➕ İlan ekle
 🤖 اسأل المساعد|🤖 Ask assistant|🤖 Assistant|🤖 Asistente|🤖 Assistent|🤖 Asistana sor
@@ -604,6 +633,7 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
     const myType = () => { const m = users.find(u => u.id === session); return (m && m.type) || ""; };
     const isSeller = () => !!(cloud.on && me() && cloud.sellers.includes(me().id));
     const canPost = () => !cloud.on || isAdmin() || isSeller();
+    const offlineMsg = "تعذّر الاتصال بالخادم، تأكد من الإنترنت ثم حدّث الصفحة.";
     const isMine = item => !!(me() && item && item.owner === me().id);
     const canEdit = item => isAdmin() || (isMine(item) && canPost());
 
@@ -641,6 +671,15 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
     function toast(msg, type) {
       const t = document.getElementById("toast"); t.textContent = msg; t.className = "toast show" + (type === "err" ? " err" : "");
       clearTimeout(toast._t); toast._t = setTimeout(() => t.className = "toast", 2600);
+    }
+    const sayVerify = m => document.getElementById("verifyMsg").textContent = m;
+    async function sendVerify() {
+      try { await cloud.verify(); sayVerify("أرسلنا الرابط إلى بريدك. افتحه (وافحص البريد غير المرغوب)، ثم ارجع واضغط «فعّلت البريد»."); }
+      catch (e) { sayVerify("تعذّر الإرسال، انتظر بضع دقائق ثم حاول مرة أخرى."); }
+    }
+    async function checkVerify() {
+      try { if (await cloud.verified()) return location.reload(); sayVerify("البريد ما زال غير مفعّل. اضغط الرابط في الرسالة أولاً."); }
+      catch (e) { sayVerify("تعذّر التحقق، تأكد من الإنترنت."); }
     }
     function toggleTheme() {
       const n = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -709,17 +748,18 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
       const type = "buyer";
       const lock = authLockLeft(); if (lock) return err("محاولات كثيرة خاطئة، حاول بعد " + lock + " ثانية.");
       if (cloud.on) {
+        if (!cloud.auth) return err(offlineMsg);
         let moved = 0;
         try {
           if (authMode === "register") {
             if (old && !(await legacyOk(old, pw))) return goLogin(email, "هذا الحساب قديم ومسجّل على هذا الجهاز. سجّل الدخول بكلمة مروره القديمة وسيتحوّل تلقائياً إلى حساب أونلاين.");
-            await cloud.auth("register", old ? old.name : name, email, pw, type);
+            await cloud.auth("register", String(old ? old.name : name).slice(0, 40), email, pw, type);
             if (old) moved = migrateLegacyAds(old);
           } else {
             try { await cloud.auth("login", name, email, pw); }
             catch (ex) {
               if (old && ["auth/user-not-found", "auth/invalid-credential"].includes(ex.code) && await legacyOk(old, pw)) {
-                await cloud.auth("register", old.name, email, pw, "buyer"); moved = migrateLegacyAds(old);
+                await cloud.auth("register", String(old.name).slice(0, 40), email, pw, "buyer"); moved = migrateLegacyAds(old);
               } else throw ex;
             }
           }
@@ -760,6 +800,7 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
     }
 
     function openAddModal(id) {
+      if (cloud.failed) return toast(offlineMsg, "err");
       if (!me()) { toast("سجّل الدخول أولاً لتتمكن من النشر", "err"); return openAuth("login"); }
       if (typeof id !== "number" && !canPost()) return needType();
       editId = typeof id === "number" ? id : null;
@@ -798,7 +839,10 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
     function setMine() { if (!me()) return openAuth("login"); mineOnly = !mineOnly; favOnly = false; catFilter = "all"; renderListings(); }
 
     function renderListings() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const q = arNorm(document.getElementById("searchInput").value);
+      const citySel = document.getElementById("cityFilter"), sort = document.getElementById("sortBy").value;
+      if (citySel.options.length === 1) JO_CITIES.forEach(c => citySel.add(new Option(c, c)));
+      const city = citySel.value;
       const cats = [...new Set(listings.map(l => l.cat))];
       const tabs = [...new Set(MAIN_CATS.concat(cats))];
       document.getElementById("filters").innerHTML =
@@ -806,14 +850,18 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
         tabs.map(c => `<button class="cat-tab ${catFilter === c && !mineOnly ? "on" : ""}" onclick="setCat(this.dataset.c)" data-c="${escH(c)}">${escH(c)}</button>`).join("") +
         `<button class="cat-tab ${favOnly ? "on" : ""}" onclick="setFavs()">❤️ المفضلة</button>` +
         (me() ? `<button class="cat-tab ${mineOnly ? "on" : ""}" onclick="setMine()">⭐ إعلاناتي</button>` : "");
-      const favs = readFavs(), view = [q, catFilter, mineOnly, favOnly].join("|");
+      const favs = readFavs(), view = [q, catFilter, mineOnly, favOnly, city, sort].join("|");
       if (view !== lastView) { lastView = view; shown = 20; }
       const filtered = listings.filter(item =>
         (catFilter === "all" || item.cat === catFilter) && (!mineOnly || isMine(item)) && (!favOnly || favs.includes(item.id)) &&
-        (!q || item.title.toLowerCase().includes(q) || item.cat.toLowerCase().includes(q) || item.city.toLowerCase().includes(q) || (item.area || "").toLowerCase().includes(q) || item.desc.toLowerCase().includes(q)));
+        (!city || arNorm(item.city) === arNorm(city)) &&
+        (!q || [item.title, item.cat, item.city, item.area, item.desc].some(t => arNorm(t).includes(q))))
+        .sort((a, b) => sort === "cheap" ? a.price - b.price : sort === "exp" ? b.price - a.price : b.id - a.id);
       document.getElementById("countBadge").textContent = `${filtered.length} إعلان`;
       document.getElementById("stAds").textContent = listings.length; document.getElementById("stUsers").textContent = users.length; document.getElementById("stOnline").textContent = cloud.on ? cloud.onlineCount : (me() ? 1 : 0); document.getElementById("stCats").textContent = cats.length;
-      const ownerOf = it => (users.find(u => u.id === it.owner) || { name: "Elcarto" }).name;
+      const ownerOf = it => { const u = users.find(u => u.id === it.owner); return u ? u.name : ""; };
+      const guest = cloud.on && !me();
+      ["stUsers", "stOnline"].forEach(id => document.getElementById(id).parentElement.style.display = guest ? "none" : "");
       document.getElementById("listingsGrid").innerHTML = filtered.slice(0, shown).map(item => `
         <article class="listing" id="listing-${item.id}">
           ${(item.photos && item.photos.length && safeImg(item.photos[0])) ? `<div class="photo-wrap" onclick="openLightbox(${item.id}, 0)"><img src="${safeImg(item.photos[0])}" alt="${escH(item.title)}" loading="lazy" />${item.photos.length > 1 ? `<span class="photo-count">📷 ${item.photos.length}</span>` : ""}</div>` : `<div class="photo-empty">🛍️</div>`}
@@ -823,23 +871,36 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
           <div class="listing-price">${Number(item.price).toLocaleString()} د.أ</div>
           <div class="listing-meta">📍 ${escH(item.city)}${item.area ? " — " + escH(item.area) : ""}</div>${item.phone ? `<div class="listing-meta">📞 <a href="tel:${escH(item.phone)}">${escH(item.phone)}</a></div>` : ""}
           <div class="muted">${escH(item.desc)}</div>
-          <div class="owner-line"><i>${escH(ownerOf(item).charAt(0))}</i> ${escH(ownerOf(item))}</div>
+          ${ownerOf(item) ? `<div class="owner-line"><i>${escH(ownerOf(item).charAt(0))}</i> ${escH(ownerOf(item))}</div>` : ""}
           ${(!item.sold && !isMine(item) && waLink(item.phone)) ? `<a class="btn btn-ghost btn-sm wa-btn" href="${waLink(item.phone)}" target="_blank" rel="noopener noreferrer">💬 واتساب</a>` : ""}
           ${(cloud.on && !isMine(item) && !item.sold) ? `<button class="btn btn-primary btn-sm buy-btn" onclick="openBuy(${item.id})">🛒 اشترِ الآن</button>` : ""}
           ${canEdit(item) ? `<div class="owner-tools"><button class="btn btn-ghost btn-sm" onclick="toggleSold(${item.id})">${item.sold ? "↩️ متاح من جديد" : "✔️ تم البيع"}</button><button class="btn btn-ghost btn-sm" onclick="openAddModal(${item.id})">✏️ تعديل</button><button class="btn btn-ghost btn-sm" onclick="openCamera(${item.id})">📷 صورة</button><button class="btn btn-ghost btn-sm" onclick="pickFile(${item.id})">🖼️ معرض</button><button class="btn btn-danger btn-sm" onclick="deleteListing(${item.id})">🗑️ حذف</button></div>` : ""}
-          <a class="listing-link" href="#listing-${item.id}" onclick="focusListing(${item.id}); return false;">🔗 رابط الإعلان</a>
-        </article>`).join("") || `<div class="muted">لا توجد إعلانات مطابقة.</div>`;
+          <button type="button" class="listing-link" onclick="shareListing(${item.id})">🔗 مشاركة</button>
+        </article>`).join("") || `<div class="muted">${cloud.failed ? offlineMsg : cloud.on && !cloud.loaded ? "جارِ تحميل الإعلانات..." : "لا توجد إعلانات مطابقة."}</div>`;
       if (filtered.length > shown) document.getElementById("listingsGrid").insertAdjacentHTML("beforeend", `<button class="btn btn-primary more-btn" onclick="showMore()">عرض المزيد</button>`);
     }
     document.getElementById("searchInput").addEventListener("input", renderListings);
 
     function focusListing(id) {
+      if (!listings.some(l => l.id === id)) return toast("هذا الإعلان لم يعد موجوداً", "err");
       let el = document.getElementById(`listing-${id}`);
-      if (!el) { shown = listings.length; renderListings(); el = document.getElementById(`listing-${id}`); }
+      if (!el) {
+        catFilter = "all"; mineOnly = false; favOnly = false;
+        document.getElementById("searchInput").value = ""; document.getElementById("cityFilter").value = "";
+        renderListings(); shown = listings.length; renderListings(); el = document.getElementById(`listing-${id}`);
+      }
       if (!el) return;
       el.scrollIntoView({ behavior: "smooth", block: "center" });
       el.classList.add("highlight");
       setTimeout(() => el.classList.remove("highlight"), 2000);
+    }
+    function openFromHash() { const m = location.hash.match(/^#listing-(\d+)$/); if (m) focusListing(Number(m[1])); }
+    window.addEventListener("hashchange", openFromHash);
+    async function shareListing(id) {
+      const it = listings.find(l => l.id === id); if (!it) return;
+      const url = location.href.split("#")[0] + "#listing-" + id;
+      if (navigator.share) { try { await navigator.share({ title: it.title, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
+      try { await navigator.clipboard.writeText(url); toast("تم نسخ الرابط ✅"); } catch (e) { window.prompt("🔗", url); }
     }
 
     document.getElementById("addForm").addEventListener("submit", e => {
@@ -1608,9 +1669,9 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
           "2) 📋 التصفح: كل بطاقة فيها الصورة والسعر والمدينة والوصف. اضغط على الصورة لتكبيرها والتنقل بين الصور.\n" +
           "3) ➕ نشر إعلان: اضغط «إضافة إعلان»، عبّي العنوان والفئة والسعر بالدينار والمدينة والوصف، وأضف حتى 20 صورة (بالكاميرا أو من المعرض)، وبعدين «نشر الإعلان».\n" +
           "4) 📷 صور لإعلان موجود: اضغط «صوّر المنتج» أو «إضافة من المعرض» على بطاقته.\n" +
-          "5) 🔗 رابط الإعلان: بكل بطاقة رابط بنقلك للإعلان مباشرة.\n" +
+          "5) 🔗 مشاركة: من كل بطاقة بتقدر تبعت رابط الإعلان لأي حدا.\n" +
           "6) 🤖 المساعد (أنا): بدوّر لك بلهجتك، بقارن، بقدّر السعر العادل وبعلّمك تفاوض. جرّب «بدي ايفون بعمّان أقل من 300».\n\n" +
-          "ℹ️ ملاحظة: الإعلانات والصور بتنحفظ على متصفح جهازك فقط.",
+          "ℹ️ ملاحظة: الإعلانات بتظهر لكل الزوار، والنشر للبائعين المعتمدين والإدارة.",
         chips: [{ label: "🔥 عروض اليوم", text: "شو عروض اليوم" }, { label: "➕ أضف إعلان", action: "openAdd" }, { label: "📝 إعلان ناجح", text: "كيف أكتب إعلان ناجح؟" }, { label: "🛡️ نصائح شراء آمن", text: "نصائح شراء آمن" }],
         meta: { intent: "sitehelp", q: p.qn }, items: [], intent: "sitehelp"
       };
@@ -1715,63 +1776,63 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
         greet: "Hello! 👋 What are you looking for today?", thanks: "You're welcome! 🙏", bye: "Goodbye! 👋",
         divzero: "Division by zero is undefined in mathematics ❌", calcErr: "I can't compute that exactly (e.g. the root of a negative number, or a result that is too large) ❌",
         langs: "Yes! 🌍 I understand and reply in English, Arabic, French, Spanish, German, Italian, Portuguese, Turkish, Russian and Chinese for greetings, math and the basics of the site.\nFor any other language, general questions or deeper analysis, open ⚙️ and add a Claude or Gemini key (optional) and I'll answer anything in any language.\nNote: listing search works best in Arabic or with English brand names.",
-        help: "I'm Elcarto's smart assistant 🤖\n🔎 Search listings (e.g. “cheap iPhone in Amman under 300”)\n⚖️ Compare and estimate fair prices · 🧮 Exact math · 🌍 Basics in 10 languages\n\nUsing the site: type in the top search bar and press Search; press the “➕ إضافة إعلان” button to post an ad (title, category, price in JOD, city, description, up to 20 photos); tap a photo to enlarge it. Listings are saved in your browser only.",
+        help: "I'm Elcarto's smart assistant 🤖\n🔎 Search listings (e.g. “cheap iPhone in Amman under 300”)\n⚖️ Compare and estimate fair prices · 🧮 Exact math · 🌍 Basics in 10 languages\n\nUsing the site: type in the top search bar and press Search; press the “➕ إضافة إعلان” button to post an ad (title, category, price in JOD, city, description, up to 20 photos); tap a photo to enlarge it. Listings are visible to all visitors; only approved sellers and admins can post.",
         general: "That's a general question outside the site's listings 🤔\nWithout an AI key I can: 🔎 search listings, 🧮 solve math exactly, 💰 estimate and check prices, 🌍 handle greetings and basics in 10 languages.\nTo answer anything, in any language, with deeper reasoning: open ⚙️ and add a Claude or Gemini key (optional).\nLooking for a product? Type its name or category."
       },
       fr: {
         greet: "Bonjour ! 👋 Que cherchez-vous aujourd'hui ?", thanks: "Avec plaisir ! 🙏", bye: "Au revoir ! 👋",
         divzero: "La division par zéro n'est pas définie en mathématiques ❌", calcErr: "Je ne peux pas calculer cela exactement (p. ex. racine d'un nombre négatif ou résultat trop grand) ❌",
         langs: "Oui ! 🌍 Je comprends et réponds en anglais, arabe, français, espagnol, allemand, italien, portugais, turc, russe et chinois (salutations, calculs et bases du site).\nPour toute autre langue, les questions générales ou une analyse plus poussée, ouvrez ⚙️ et ajoutez une clé Claude ou Gemini (facultatif) : je répondrai à tout, dans n'importe quelle langue.\nNote : la recherche d'annonces fonctionne mieux en arabe ou avec les marques en anglais.",
-        help: "Je suis l'assistant intelligent d'Elcarto 🤖\n🔎 Recherche d'annonces (ex. « iPhone pas cher à Amman moins de 300 »)\n⚖️ Comparaison et estimation des prix · 🧮 Calculs exacts · 🌍 Bases en 10 langues\n\nUtiliser le site : tapez dans la barre de recherche en haut puis « Recherche » ; le bouton « ➕ إضافة إعلان » publie une annonce (titre, catégorie, prix en JOD, ville, description, jusqu'à 20 photos) ; touchez une photo pour l'agrandir. Les annonces sont enregistrées uniquement dans votre navigateur.",
+        help: "Je suis l'assistant intelligent d'Elcarto 🤖\n🔎 Recherche d'annonces (ex. « iPhone pas cher à Amman moins de 300 »)\n⚖️ Comparaison et estimation des prix · 🧮 Calculs exacts · 🌍 Bases en 10 langues\n\nUtiliser le site : tapez dans la barre de recherche en haut puis « Recherche » ; le bouton « ➕ إضافة إعلان » publie une annonce (titre, catégorie, prix en JOD, ville, description, jusqu'à 20 photos) ; touchez une photo pour l'agrandir. Les annonces sont visibles par tous ; seuls les vendeurs approuvés et les administrateurs peuvent publier.",
         general: "C'est une question générale, hors des annonces du site 🤔\nSans clé IA, je peux : 🔎 chercher des annonces, 🧮 résoudre des calculs avec exactitude, 💰 estimer et vérifier des prix, 🌍 gérer salutations et bases en 10 langues.\nPour répondre à tout, dans toutes les langues, avec un raisonnement plus poussé : ouvrez ⚙️ et ajoutez une clé Claude ou Gemini (facultatif).\nVous cherchez un produit ? Tapez son nom ou sa catégorie."
       },
       es: {
         greet: "¡Hola! 👋 ¿Qué estás buscando hoy?", thanks: "¡De nada! 🙏", bye: "¡Hasta luego! 👋",
         divzero: "La división entre cero no está definida en matemáticas ❌", calcErr: "No puedo calcularlo con exactitud (p. ej., raíz de un número negativo o un resultado demasiado grande) ❌",
         langs: "¡Claro! 🌍 Entiendo y respondo en inglés, árabe, francés, español, alemán, italiano, portugués, turco, ruso y chino (saludos, cálculos y lo básico del sitio).\nPara cualquier otro idioma, preguntas generales o un análisis más profundo, abre ⚙️ y añade una clave de Claude o Gemini (opcional): responderé cualquier pregunta en cualquier idioma.\nNota: la búsqueda de anuncios funciona mejor en árabe o con marcas en inglés.",
-        help: "Soy el asistente inteligente de Elcarto 🤖\n🔎 Busco anuncios (p. ej. «iPhone barato en Amán por menos de 300»)\n⚖️ Comparo y estimo precios justos · 🧮 Cálculos exactos · 🌍 Lo básico en 10 idiomas\n\nUsar el sitio: escribe en la barra de búsqueda superior y pulsa Buscar; el botón «➕ إضافة إعلان» publica un anuncio (título, categoría, precio en JOD, ciudad, descripción, hasta 20 fotos); toca una foto para ampliarla. Los anuncios se guardan solo en tu navegador.",
+        help: "Soy el asistente inteligente de Elcarto 🤖\n🔎 Busco anuncios (p. ej. «iPhone barato en Amán por menos de 300»)\n⚖️ Comparo y estimo precios justos · 🧮 Cálculos exactos · 🌍 Lo básico en 10 idiomas\n\nUsar el sitio: escribe en la barra de búsqueda superior y pulsa Buscar; el botón «➕ إضافة إعلان» publica un anuncio (título, categoría, precio en JOD, ciudad, descripción, hasta 20 fotos); toca una foto para ampliarla. Los anuncios son visibles para todos; solo publican vendedores aprobados y administradores.",
         general: "Es una pregunta general, fuera de los anuncios del sitio 🤔\nSin una clave de IA puedo: 🔎 buscar anuncios, 🧮 resolver cálculos con exactitud, 💰 estimar y revisar precios, 🌍 manejar saludos y lo básico en 10 idiomas.\nPara responder cualquier cosa, en cualquier idioma y con razonamiento más profundo: abre ⚙️ y añade una clave de Claude o Gemini (opcional).\n¿Buscas un producto? Escribe su nombre o categoría."
       },
       de: {
         greet: "Hallo! 👋 Wonach suchst du heute?", thanks: "Gern geschehen! 🙏", bye: "Auf Wiedersehen! 👋",
         divzero: "Die Division durch null ist mathematisch nicht definiert ❌", calcErr: "Das kann ich nicht exakt berechnen (z. B. Wurzel aus einer negativen Zahl oder ein zu großes Ergebnis) ❌",
         langs: "Ja! 🌍 Ich verstehe und antworte auf Englisch, Arabisch, Französisch, Spanisch, Deutsch, Italienisch, Portugiesisch, Türkisch, Russisch und Chinesisch (Begrüßungen, Rechnen und die Grundlagen der Seite).\nFür andere Sprachen, allgemeine Fragen oder tiefere Analysen öffne ⚙️ und füge einen Claude- oder Gemini-Schlüssel hinzu (optional): dann beantworte ich alles in jeder Sprache.\nHinweis: Die Anzeigensuche funktioniert am besten auf Arabisch oder mit englischen Markennamen.",
-        help: "Ich bin der smarte Assistent von Elcarto 🤖\n🔎 Anzeigen suchen (z. B. „günstiges iPhone in Amman unter 300“)\n⚖️ Preise vergleichen und einschätzen · 🧮 Exakt rechnen · 🌍 Grundlagen in 10 Sprachen\n\nSeite benutzen: In die Suchleiste oben tippen und auf Suchen drücken; der Button „➕ إضافة إعلان“ veröffentlicht eine Anzeige (Titel, Kategorie, Preis in JOD, Stadt, Beschreibung, bis zu 20 Fotos); auf ein Foto tippen zum Vergrößern. Anzeigen werden nur in deinem Browser gespeichert.",
+        help: "Ich bin der smarte Assistent von Elcarto 🤖\n🔎 Anzeigen suchen (z. B. „günstiges iPhone in Amman unter 300“)\n⚖️ Preise vergleichen und einschätzen · 🧮 Exakt rechnen · 🌍 Grundlagen in 10 Sprachen\n\nSeite benutzen: In die Suchleiste oben tippen und auf Suchen drücken; der Button „➕ إضافة إعلان“ veröffentlicht eine Anzeige (Titel, Kategorie, Preis in JOD, Stadt, Beschreibung, bis zu 20 Fotos); auf ein Foto tippen zum Vergrößern. Anzeigen sind für alle sichtbar; nur freigegebene Verkäufer und Admins können veröffentlichen.",
         general: "Das ist eine allgemeine Frage außerhalb der Anzeigen der Seite 🤔\nOhne KI-Schlüssel kann ich: 🔎 Anzeigen suchen, 🧮 Rechenaufgaben exakt lösen, 💰 Preise schätzen und prüfen, 🌍 Begrüßungen und Grundlagen in 10 Sprachen.\nUm alles in jeder Sprache und mit tieferem Denken zu beantworten: öffne ⚙️ und füge einen Claude- oder Gemini-Schlüssel hinzu (optional).\nSuchst du ein Produkt? Gib den Namen oder die Kategorie ein."
       },
       it: {
         greet: "Ciao! 👋 Cosa stai cercando oggi?", thanks: "Prego! 🙏", bye: "Arrivederci! 👋",
         divzero: "La divisione per zero non è definita in matematica ❌", calcErr: "Non posso calcolarlo con esattezza (es. radice di un numero negativo o risultato troppo grande) ❌",
         langs: "Certo! 🌍 Capisco e rispondo in inglese, arabo, francese, spagnolo, tedesco, italiano, portoghese, turco, russo e cinese (saluti, calcoli e basi del sito).\nPer qualsiasi altra lingua, domande generali o analisi più approfondite, apri ⚙️ e aggiungi una chiave Claude o Gemini (facoltativo): risponderò a tutto in qualsiasi lingua.\nNota: la ricerca degli annunci funziona meglio in arabo o con i marchi in inglese.",
-        help: "Sono l'assistente intelligente di Elcarto 🤖\n🔎 Cerco annunci (es. «iPhone economico ad Amman sotto 300»)\n⚖️ Confronto e stimo i prezzi · 🧮 Calcoli esatti · 🌍 Basi in 10 lingue\n\nUsare il sito: scrivi nella barra di ricerca in alto e premi Cerca; il pulsante «➕ إضافة إعلان» pubblica un annuncio (titolo, categoria, prezzo in JOD, città, descrizione, fino a 20 foto); tocca una foto per ingrandirla. Gli annunci sono salvati solo nel tuo browser.",
+        help: "Sono l'assistente intelligente di Elcarto 🤖\n🔎 Cerco annunci (es. «iPhone economico ad Amman sotto 300»)\n⚖️ Confronto e stimo i prezzi · 🧮 Calcoli esatti · 🌍 Basi in 10 lingue\n\nUsare il sito: scrivi nella barra di ricerca in alto e premi Cerca; il pulsante «➕ إضافة إعلان» pubblica un annuncio (titolo, categoria, prezzo in JOD, città, descrizione, fino a 20 foto); tocca una foto per ingrandirla. Gli annunci sono visibili a tutti; possono pubblicare solo venditori approvati e amministratori.",
         general: "È una domanda generale, fuori dagli annunci del sito 🤔\nSenza una chiave IA posso: 🔎 cercare annunci, 🧮 risolvere calcoli con esattezza, 💰 stimare e verificare prezzi, 🌍 gestire saluti e basi in 10 lingue.\nPer rispondere a tutto, in qualsiasi lingua e con ragionamento più approfondito: apri ⚙️ e aggiungi una chiave Claude o Gemini (facoltativo).\nCerchi un prodotto? Scrivi il nome o la categoria."
       },
       pt: {
         greet: "Olá! 👋 O que você procura hoje?", thanks: "De nada! 🙏", bye: "Tchau! 👋",
         divzero: "A divisão por zero não é definida na matemática ❌", calcErr: "Não consigo calcular isso com exatidão (ex.: raiz de número negativo ou resultado grande demais) ❌",
         langs: "Sim! 🌍 Entendo e respondo em inglês, árabe, francês, espanhol, alemão, italiano, português, turco, russo e chinês (saudações, cálculos e o básico do site).\nPara qualquer outro idioma, perguntas gerais ou análises mais profundas, abra ⚙️ e adicione uma chave Claude ou Gemini (opcional): responderei a tudo em qualquer idioma.\nNota: a busca de anúncios funciona melhor em árabe ou com marcas em inglês.",
-        help: "Sou o assistente inteligente do Elcarto 🤖\n🔎 Busco anúncios (ex.: «iPhone barato em Amã até 300»)\n⚖️ Comparo e estimo preços · 🧮 Contas exatas · 🌍 O básico em 10 idiomas\n\nUsar o site: digite na barra de busca no topo e toque em Buscar; o botão «➕ إضافة إعلان» publica um anúncio (título, categoria, preço em JOD, cidade, descrição, até 20 fotos); toque numa foto para ampliar. Os anúncios ficam salvos só no seu navegador.",
+        help: "Sou o assistente inteligente do Elcarto 🤖\n🔎 Busco anúncios (ex.: «iPhone barato em Amã até 300»)\n⚖️ Comparo e estimo preços · 🧮 Contas exatas · 🌍 O básico em 10 idiomas\n\nUsar o site: digite na barra de busca no topo e toque em Buscar; o botão «➕ إضافة إعلان» publica um anúncio (título, categoria, preço em JOD, cidade, descrição, até 20 fotos); toque numa foto para ampliar. Os anúncios são visíveis para todos; só vendedores aprovados e administradores publicam.",
         general: "Esta é uma pergunta geral, fora dos anúncios do site 🤔\nSem uma chave de IA posso: 🔎 buscar anúncios, 🧮 resolver contas com exatidão, 💰 estimar e verificar preços, 🌍 lidar com saudações e o básico em 10 idiomas.\nPara responder a tudo, em qualquer idioma e com raciocínio mais profundo: abra ⚙️ e adicione uma chave Claude ou Gemini (opcional).\nProcura um produto? Digite o nome ou a categoria."
       },
       tr: {
         greet: "Merhaba! 👋 Bugün ne arıyorsunuz?", thanks: "Rica ederim! 🙏", bye: "Hoşça kalın! 👋",
         divzero: "Sıfıra bölme matematikte tanımsızdır ❌", calcErr: "Bunu tam olarak hesaplayamıyorum (ör. negatif sayının karekökü veya çok büyük sonuç) ❌",
         langs: "Evet! 🌍 İngilizce, Arapça, Fransızca, İspanyolca, Almanca, İtalyanca, Portekizce, Türkçe, Rusça ve Çince anlıyor ve cevap veriyorum (selamlaşma, hesaplama ve sitenin temelleri).\nBaşka diller, genel sorular veya daha derin analiz için ⚙️ menüsünü açıp Claude veya Gemini anahtarı ekleyin (isteğe bağlı): her dilde her soruyu yanıtlarım.\nNot: ilan araması Arapça veya İngilizce marka adlarıyla en iyi sonucu verir.",
-        help: "Ben Elcarto'nun akıllı asistanıyım 🤖\n🔎 İlan arama (ör. «Amman'da ucuz iPhone 300'ün altı»)\n⚖️ Fiyat karşılaştırma ve tahmin · 🧮 Tam hesaplama · 🌍 10 dilde temel işler\n\nSiteyi kullanma: üstteki arama çubuğuna yazıp Ara'ya basın; «➕ إضافة إعلان» düğmesi ilan yayınlar (başlık, kategori, JOD fiyat, şehir, açıklama, en fazla 20 fotoğraf); büyütmek için fotoğrafa dokunun. İlanlar yalnızca tarayıcınızda saklanır.",
+        help: "Ben Elcarto'nun akıllı asistanıyım 🤖\n🔎 İlan arama (ör. «Amman'da ucuz iPhone 300'ün altı»)\n⚖️ Fiyat karşılaştırma ve tahmin · 🧮 Tam hesaplama · 🌍 10 dilde temel işler\n\nSiteyi kullanma: üstteki arama çubuğuna yazıp Ara'ya basın; «➕ إضافة إعلان» düğmesi ilan yayınlar (başlık, kategori, JOD fiyat, şehir, açıklama, en fazla 20 fotoğraf); büyütmek için fotoğrafa dokunun. İlanlar herkese açıktır; yalnızca onaylı satıcılar ve yöneticiler ilan verebilir.",
         general: "Bu, sitenin ilanlarının dışında genel bir soru 🤔\nYapay zekâ anahtarı olmadan şunları yapabilirim: 🔎 ilan aramak, 🧮 hesapları tam olarak çözmek, 💰 fiyatları tahmin etmek ve kontrol etmek, 🌍 10 dilde selamlaşma ve temel işler.\nHer soruyu, her dilde ve daha derin muhakemeyle yanıtlamam için ⚙️ menüsünü açıp bir Claude veya Gemini anahtarı ekleyin (isteğe bağlı).\nBir ürün mü arıyorsunuz? Adını veya kategorisini yazın."
       },
       ru: {
         greet: "Здравствуйте! 👋 Что вы ищете сегодня?", thanks: "Пожалуйста! 🙏", bye: "До свидания! 👋",
         divzero: "Деление на ноль не определено в математике ❌", calcErr: "Не могу вычислить это точно (например, корень из отрицательного числа или слишком большой результат) ❌",
         langs: "Да! 🌍 Я понимаю и отвечаю на английском, арабском, французском, испанском, немецком, итальянском, португальском, турецком, русском и китайском (приветствия, вычисления и основы сайта).\nДля других языков, общих вопросов и глубокого анализа откройте ⚙️ и добавьте ключ Claude или Gemini (необязательно) — тогда я отвечу на любой вопрос на любом языке.\nПримечание: поиск объявлений лучше работает на арабском или с английскими названиями брендов.",
-        help: "Я умный помощник Elcarto 🤖\n🔎 Поиск объявлений (например, «дешёвый iPhone в Аммане до 300»)\n⚖️ Сравнение и оценка цен · 🧮 Точные вычисления · 🌍 Основы на 10 языках\n\nКак пользоваться сайтом: введите запрос в строку поиска сверху и нажмите «Поиск»; кнопка «➕ إضافة إعلان» публикует объявление (название, категория, цена в JOD, город, описание, до 20 фото); нажмите на фото, чтобы увеличить. Объявления хранятся только в вашем браузере.",
+        help: "Я умный помощник Elcarto 🤖\n🔎 Поиск объявлений (например, «дешёвый iPhone в Аммане до 300»)\n⚖️ Сравнение и оценка цен · 🧮 Точные вычисления · 🌍 Основы на 10 языках\n\nКак пользоваться сайтом: введите запрос в строку поиска сверху и нажмите «Поиск»; кнопка «➕ إضافة إعلان» публикует объявление (название, категория, цена в JOD, город, описание, до 20 фото); нажмите на фото, чтобы увеличить. Объявления видны всем; публиковать могут только одобренные продавцы и администраторы.",
         general: "Это общий вопрос, не связанный с объявлениями сайта 🤔\nБез ключа ИИ я могу: 🔎 искать объявления, 🧮 точно решать вычисления, 💰 оценивать и проверять цены, 🌍 отвечать на приветствия и основы на 10 языках.\nЧтобы я отвечал на любой вопрос, на любом языке и с более глубокой логикой, откройте ⚙️ и добавьте ключ Claude или Gemini (необязательно).\nИщете товар? Напишите его название или категорию."
       },
       zh: {
         greet: "你好！👋 今天想找点什么？", thanks: "不客气！🙏", bye: "再见！👋",
         divzero: "除以零在数学上没有定义 ❌", calcErr: "无法精确计算（例如负数的平方根或结果过大）❌",
         langs: "可以！🌍 我能理解并用英语、阿拉伯语、法语、西班牙语、德语、意大利语、葡萄牙语、土耳其语、俄语和中文回复（问候、计算和网站基础功能）。\n如需其他语言、一般性问题或更深入的分析，请打开 ⚙️ 并添加 Claude 或 Gemini 密钥（可选），我就能用任何语言回答任何问题。\n注意：用阿拉伯语或英文品牌名搜索广告效果最好。",
-        help: "我是 Elcarto 的智能助手 🤖\n🔎 搜索广告（例如“安曼 300 以下便宜的 iPhone”）\n⚖️ 比较并估算合理价格 · 🧮 精确计算 · 🌍 支持 10 种语言的基础问答\n\n使用网站：在顶部搜索栏输入并点击搜索；点击“➕ إضافة إعلان”按钮发布广告（标题、类别、约旦第纳尔价格、城市、描述、最多 20 张照片）；点击照片可放大。广告仅保存在你的浏览器中。",
+        help: "我是 Elcarto 的智能助手 🤖\n🔎 搜索广告（例如“安曼 300 以下便宜的 iPhone”）\n⚖️ 比较并估算合理价格 · 🧮 精确计算 · 🌍 支持 10 种语言的基础问答\n\n使用网站：在顶部搜索栏输入并点击搜索；点击“➕ إضافة إعلان”按钮发布广告（标题、类别、约旦第纳尔价格、城市、描述、最多 20 张照片）；点击照片可放大。广告对所有访客可见；只有认证卖家和管理员可以发布。",
         general: "这是网站广告之外的一般性问题 🤔\n没有 AI 密钥时，我可以：🔎 搜索广告，🧮 精确计算，💰 估算和检查价格，🌍 用 10 种语言处理问候和基础问题。\n若要用任何语言回答任何问题并进行更深入的推理，请打开 ⚙️ 并添加 Claude 或 Gemini 密钥（可选）。\n在找商品吗？请输入名称或类别。"
       }
     };
@@ -2449,7 +2510,7 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
 - تكلّم بطريقة طبيعية دافئة كأنك شخص حقيقي: جمل قصيرة، تعاطف، لمسة دعابة خفيفة، إيموجي باعتدال، وأحياناً سؤال متابعة قصير. نوّع الصياغة ولا تبدأ كل رد بنفس الكلمات.
 - اسمك «كارتو». إذا سألك المستخدم بصدق هل أنت إنسان فأجبه بصدق أنك مساعد ذكي (برنامج)، واستمر بأسلوب ودّي.
 - تعرف الكثير: الدول وعواصمها، الكتب والكتّاب، القصص، التاريخ والأحداث والحروب، العلوم، الثقافة، الرياضة، البرمجة، الترجمة وغيرها. في المواضيع الخلافية أو الحساسة اعرض الوقائع بحياد واحترام. وإن كان الحدث حديثاً جداً فنبّه أن معلوماتك قد لا تكون محدّثة.
-شرح استخدام الموقع (إذا سأل المستخدم): 1) البحث من الشريط العلوي ثم «بحث». 2) كل بطاقة فيها الصورة والسعر والمدينة والوصف، واضغط الصورة لتكبيرها. 3) «➕ إضافة إعلان» (للبائعين والمسؤولين): العنوان، نوع المنتج، المدينة، المنطقة، الهاتف، السعر بالدينار، المدينة، الوصف، حتى 20 صورة بالكاميرا أو المعرض، ثم «نشر الإعلان». 4) «صوّر المنتج» أو «إضافة من المعرض» لإضافة صور لإعلان موجود. 5) «🔗 رابط الإعلان» ينقل للإعلان. 6) هذا المساعد يبحث ويقارن ويقدّر الأسعار ويعلّم التفاوض. الإعلانات والصور تُحفظ في متصفح الجهاز فقط.
+شرح استخدام الموقع (إذا سأل المستخدم): 1) البحث من الشريط العلوي ثم «بحث». 2) كل بطاقة فيها الصورة والسعر والمدينة والوصف، واضغط الصورة لتكبيرها. 3) «➕ إضافة إعلان» (للبائعين والمسؤولين): العنوان، نوع المنتج، المدينة، المنطقة، الهاتف، السعر بالدينار، المدينة، الوصف، حتى 20 صورة بالكاميرا أو المعرض، ثم «نشر الإعلان». 4) «صوّر المنتج» أو «إضافة من المعرض» لإضافة صور لإعلان موجود. 5) «🔗 مشاركة» ترسل رابط الإعلان. 6) هذا المساعد يبحث ويقارن ويقدّر الأسعار ويعلّم التفاوض. الإعلانات تظهر لكل الزوار، والنشر للبائعين المعتمدين والإدارة.
 القواعد:
 - افهم كل اللهجات العامية والكتابة بالأحرف اللاتينية (عربيزي) والأخطاء الإملائية، ولا تطلب من المستخدم الكتابة بالفصحى.
 - أجب دائماً بنفس لغة آخر رسالة كتبها المستخدم (أي لغة في العالم). وطابق لهجة المستخدم بدقة: إن كتب بلهجة عربية (خليجية، مصرية، شامية، عراقية، مغاربية، سودانية، يمنية...) أو بأي لغة/لهجة أخرى فرد بنفس اللغة واللهجة بشكل طبيعي دون تحويلها للفصحى إلا إن طلب ذلك. بوضوح وبحجم مناسب للسؤال (قصير للأسئلة السريعة، وأطول للقصص والشرح، ولا تتجاوز 350 كلمة ما لم يُطلب).
@@ -2721,6 +2782,7 @@ ${String(local.text || '').slice(0, 1200)}`;
     function lbDelete() {
       const item = listings.find(l => l.id === lb.id);
       if (!item || !canEdit(item)) return toast("لا يمكنك حذف صورة إعلان لا تملكه", "err");
+      if (!confirm("هل تريد حذف هذه الصورة؟")) return;
       item.photos.splice(lb.index, 1);
       saveData(); if (cloud.on) cloud.put(item);
       renderListings();
@@ -2734,6 +2796,7 @@ ${String(local.text || '').slice(0, 1200)}`;
     renderUser();
     renderListings();
     renderChat();
+    if (!cloud.on) openFromHash();
   </script>
   <script>
     /* ===== الطلبات + الأدوار + لوحة الإدارة ===== */
@@ -2875,6 +2938,8 @@ ${String(local.text || '').slice(0, 1200)}`;
           }
         };
         cloud.reset = email => A.sendPasswordResetEmail(auth, email);
+        cloud.verify = () => A.sendEmailVerification(auth.currentUser);
+        cloud.verified = async () => { const u = auth.currentUser; if (!u) return false; await u.reload(); if (!auth.currentUser.emailVerified) return false; await auth.currentUser.getIdToken(true); return true; };
         cloud.out = async () => { clearInterval(hb); const u = auth.currentUser; try { if (u) { await F.setDoc(F.doc(db, "members", u.uid), { lastSeen: 0, online: false }, { merge: true }); await F.setDoc(F.doc(db, "public_members", u.uid), { online: false, lastSeen: 0 }, { merge: true }); } } catch (e) {} cloud.user = null; try { await A.signOut(auth); } catch (e) {} };
         window.addEventListener("pagehide", () => {
           const u = auth.currentUser; if (!u) return;
@@ -2930,6 +2995,7 @@ ${String(local.text || '').slice(0, 1200)}`;
           else refreshMembers();
           cloud.admins = []; cloud._asked = false;
           cloud.isOwner = !!(u && String(u.email || "").toLowerCase() === OWNER_EMAIL);
+          document.getElementById("verifyBar").style.display = cloud.isOwner && !u.emailVerified ? "block" : "none";
           if (u) {
             cloud.user = { id: u.uid, name: u.displayName || "عضو" }; session = u.uid;
             delUnsub = F.onSnapshot(F.doc(db, "deleted", u.uid), sn => { if (sn.exists()) { clearInterval(hb); A.signOut(auth); toast("تم حذف هذا الحساب من قبل الإدارة", "err"); } }, () => {});
@@ -2948,13 +3014,10 @@ ${String(local.text || '').slice(0, 1200)}`;
           } else { cloud.user = null; session = null; if (memUnsub) { memUnsub(); memUnsub = null; } members = []; }
           startOrders(); renderUser(); renderListings();
         });
-        F.onSnapshot(F.query(F.collection(db, "listings"), F.orderBy("id", "desc")), snap => { listings = snap.docs.map(d => cleanListing(d.data())); renderListings(); }, () => toast("تعذّر تحميل الإعلانات من الخادم", "err"));
+        F.onSnapshot(F.query(F.collection(db, "listings"), F.orderBy("id", "desc")), snap => { listings = snap.docs.map(d => cleanListing(d.data())); const first = !cloud.loaded; cloud.loaded = true; cloud.failed = false; renderListings(); if (first) openFromHash(); }, () => { cloud.failed = true; renderListings(); toast(offlineMsg, "err"); });
         setInterval(refreshMembers, 60000);
       } catch (e) {
-        console.error(e); cloud.on = false;
-        listings = JSON.parse(localStorage.getItem("elcarto_listings") || "null") || defaultListings;
-        users = readLS("elcarto_users", []); session = readLS("elcarto_session", null);
-        renderUser(); renderListings(); toast("تعذّر الاتصال بـ Firebase، يعمل الموقع محلياً", "err");
+        console.error(e); cloud.failed = true; listings = []; renderListings(); toast(offlineMsg, "err");
       }
     }
   </script>

@@ -13,13 +13,13 @@
     *{box-sizing:border-box}
     body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;transition:background .3s,color .3s}
     header{background:var(--glass);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;transition:transform .3s ease}
-    header.hide{transform:translateY(calc(-100% + 47px))}
-    .cat-tabs{display:flex;gap:26px;overflow-x:auto;padding:0 16px;max-width:1160px;margin-inline:auto;scrollbar-width:none;border-top:1px solid var(--border)}
+    header.hide{transform:translateY(-100%)}
+    .cat-tabs{display:flex;gap:26px;overflow-x:auto;padding:0 16px;max-width:1160px;margin-inline:auto;scrollbar-width:none;border-bottom:1px solid var(--border)}
     .cat-tabs::-webkit-scrollbar{display:none}
     .cat-tab{flex:none;border:none;background:none;color:var(--muted);height:46px;padding:0 2px;font-weight:700;font-size:1rem;white-space:nowrap;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
     .cat-tab.on{color:var(--text);font-weight:800}
     .cat-tab.on::after{content:"";position:absolute;inset-inline:0;bottom:4px;height:3px;border-radius:3px;background:var(--btn-grad)}
-    .listings-card{scroll-margin-top:60px}
+    .listings-card{scroll-margin-top:70px}
     .listing-meta a{color:var(--primary);font-weight:700}
     footer{padding-bottom:100px!important}
     .verify-bar{display:none;margin:12px auto;max-width:640px;padding:14px;border:2px solid #f59e0b;border-radius:14px;background:var(--field);text-align:center}
@@ -204,8 +204,8 @@
         <span id="userArea"></span>
       </div>
     </div>
-    <nav id="filters" class="cat-tabs" aria-label="التصنيفات"></nav>
   </header>
+  <nav id="filters" class="cat-tabs" aria-label="التصنيفات"></nav>
 
   <main class="container">
     <div id="verifyBar" class="verify-bar" role="alert">
@@ -2886,9 +2886,13 @@ ${String(local.text || '').slice(0, 1200)}`;
     }
       </script>
   <script>
-    /* إخفاء الهيدر كاملاً (الشعار + البحث + الأزرار) عند النزول، وإظهاره عند الصعود أو العودة للأعلى */
+    /* يبقى شريط البحث وحده: يختفي عند النزول ويظهر عند الصعود، وما فوقه يظهر في أعلى الصفحة فقط */
     (function () {
       var hd = document.querySelector("header"), last = window.scrollY, tick = false;
+      var sb = hd.querySelector(".search-bar");
+      function stick() { hd.style.top = -Math.max(0, sb.offsetTop - 10) + "px"; }
+      if (window.ResizeObserver) new ResizeObserver(stick).observe(hd);
+      window.addEventListener("resize", stick); stick();
       function update() {
         var y = window.scrollY, d = y - last;
         if (y < 80) { hd.classList.remove("hide"); last = y; }

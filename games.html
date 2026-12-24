@@ -40,6 +40,9 @@ function show(files) {
     var play = /\.html$/i.test(f.name), a = document.createElement("a"), i = document.createElement("span"), info = document.createElement("small");
     a.className = "game"; a.href = encodeURIComponent(f.name); if (!play) a.setAttribute("download", f.name);
     i.textContent = "🎮";
+    var img = new Image(); img.alt = ""; img.style.cssText = "width:96px;height:96px;border-radius:20px";
+    img.onload = function () { i.textContent = ""; i.appendChild(img); };
+    img.src = encodeURIComponent(f.name.replace(/\.(apk|zip|html)$/i, ".png"));
     info.textContent = play ? "▶️ العب" : "⬇️ تنزيل — " + (f.size / 1048576).toFixed(1) + " MB";
     a.append(i, f.name.replace(/\.(apk|zip|html)$/i, "").replace(/[-_]+/g, " "), info); list.appendChild(a);
   });

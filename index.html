@@ -174,6 +174,12 @@
     .type-pick{display:flex;gap:8px}
     .type-pick label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border:1px solid var(--border);border-radius:12px;cursor:pointer;font-weight:700;background:var(--field)}
     .type-pick input{accent-color:var(--primary)}
+    .cart-fab{position:fixed;bottom:94px;left:20px;width:62px;height:62px;border-radius:50%;background:var(--field);color:var(--text);border:2px solid var(--primary);box-shadow:0 10px 24px rgba(0,0,0,.25);cursor:pointer;font-size:1.5rem;z-index:50;display:none}
+    .cart-fab b{position:absolute;top:-6px;right:-6px;min-width:24px;height:24px;border-radius:12px;background:#dc2626;color:#fff;font-size:.8rem;display:grid;place-items:center;padding:0 6px}
+    body:has(.ai-panel.open) .cart-fab{display:none!important}
+    .cart-btn{margin:6px 12px 0}
+    .cart-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+    #cartItems{max-height:38vh;overflow:auto;margin-bottom:10px}
     .buy-btn{width:100%;margin-top:6px}
     .role-owner{background:rgba(234,179,8,.18);color:#b45309}
     .role-admin{background:rgba(124,58,237,.15);color:#7c3aed}
@@ -336,6 +342,20 @@
   <input id="fileInput" type="file" accept="image/*" multiple hidden />
 
   <!-- Floating AI Assistant -->
+  <button type="button" class="cart-fab" id="cartFab" title="سلة المشتريات" onclick="openCart()">🛒<b id="cartCount">0</b></button>
+  <div id="cartModal" class="modal-overlay" onclick="if(event.target === this) closeM('cartModal')">
+    <div class="modal-box">
+      <div class="modal-header"><h2>🛒 سلة المشتريات</h2><button class="btn btn-ghost btn-sm" onclick="closeM('cartModal')">✕</button></div>
+      <div id="cartItems"></div>
+      <form id="cartForm" class="form-grid" onsubmit="return false">
+        <b id="cartTotal"></b>
+        <input id="cartPhone" class="input" type="tel" inputmode="tel" maxlength="16" placeholder="رقم هاتفك للتواصل (مثال: 0791234567)" />
+        <textarea id="cartNote" class="input" rows="2" maxlength="500" placeholder="ملاحظة للبائع (اختياري)"></textarea>
+        <button type="button" class="btn btn-primary" id="cartSend" onclick="sendCart()">إرسال طلب الشراء</button>
+        <div class="muted">يصل كل طلب إلى بائعه، والدفع يتم بينكما عند الاستلام أو حسب اتفاقكما.</div>
+      </form>
+    </div>
+  </div>
   <button class="ai-fab" title="مساعد Elcarto الذكي" onclick="toggleAI()">🤖</button>
 
   <section id="aiPanel" class="ai-panel" aria-label="مساعد Elcarto الذكي">
@@ -408,6 +428,15 @@
     const D = `
 ابحث عن سيارة، موبايل، أثاث...|Search cars, phones, furniture...|Voiture, téléphone, meuble...|Busca coches, móviles, muebles...|Auto, Handy, Möbel suchen...|Araba, telefon, mobilya ara...
 بحث|Search|Chercher|Buscar|Suchen|Ara
+➕ أضف للسلة|➕ Add to cart|➕ Ajouter au panier|➕ Añadir al carrito|➕ In den Warenkorb|➕ Sepete ekle
+✔️ في السلة|✔️ In cart|✔️ Dans le panier|✔️ En el carrito|✔️ Im Warenkorb|✔️ Sepette
+🛒 سلة المشتريات|🛒 Cart|🛒 Panier|🛒 Carrito|🛒 Warenkorb|🛒 Sepet
+سلة المشتريات|Cart|Panier|Carrito|Warenkorb|Sepet
+سلتك فارغة.|Your cart is empty.|Votre panier est vide.|Tu carrito está vacío.|Dein Warenkorb ist leer.|Sepetin boş.
+حذف|Remove|Retirer|Quitar|Entfernen|Kaldır
+أضيف إلى السلة 🛒|Added to cart 🛒|Ajouté au panier 🛒|Añadido al carrito 🛒|In den Warenkorb gelegt 🛒|Sepete eklendi 🛒
+تعذّر إرسال بعض الطلبات، بقيت في السلة|Some requests failed and stayed in the cart|Certaines demandes ont échoué et restent dans le panier|Algunas solicitudes fallaron y siguen en el carrito|Einige Anfragen schlugen fehl und bleiben im Warenkorb|Bazı istekler gönderilemedi, sepette kaldı
+يصل كل طلب إلى بائعه، والدفع يتم بينكما عند الاستلام أو حسب اتفاقكما.|Each request goes to its seller; payment is arranged between you.|Chaque demande est envoyée à son vendeur ; le paiement se règle entre vous.|Cada solicitud llega a su vendedor; el pago se acuerda entre ustedes.|Jede Anfrage geht an ihren Verkäufer; die Zahlung regelt ihr selbst.|Her istek kendi satıcısına gider; ödeme aranızda yapılır.
 كل المدن|All cities|Toutes les villes|Todas las ciudades|Alle Städte|Tüm şehirler
 المدينة|City|Ville|Ciudad|Stadt|Şehir
 الترتيب|Sort|Trier|Ordenar|Sortieren|Sırala
@@ -825,6 +854,48 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
     function toggleFav(id) { const f = readFavs(), i = f.indexOf(id); if (i < 0) f.push(id); else f.splice(i, 1); try { localStorage.setItem("elcarto_favs", JSON.stringify(f)); } catch (e) {} renderListings(); }
     function setFavs() { favOnly = !favOnly; mineOnly = false; catFilter = "all"; renderListings(); }
     function showMore() { shown += 20; renderListings(); }
+
+    /* ===== سلة المشتريات (محفوظة على الجهاز) ===== */
+    const readCart = () => { const c = readLS("elcarto_cart", []); return Array.isArray(c) ? c : []; };
+    function saveCart(c) { try { localStorage.setItem("elcarto_cart", JSON.stringify(c)); } catch (e) {} updateCartCount(); }
+    const canBuy = it => !!(cloud.on && it && it.owner && !it.sold && !isMine(it));
+    const cartList = () => readCart().map(id => listings.find(l => l.id === id)).filter(canBuy);
+    function updateCartCount() {
+      const n = cloud.loaded ? cartList().length : readCart().length;
+      document.getElementById("cartCount").textContent = n;
+      document.getElementById("cartFab").style.display = cloud.on && n ? "block" : "none";
+    }
+    function toggleCart(id) {
+      const c = readCart(), i = c.indexOf(id);
+      if (i < 0) { c.push(id); toast("أضيف إلى السلة 🛒"); } else c.splice(i, 1);
+      saveCart(c); renderListings();
+    }
+    function renderCart() {
+      const items = cartList();
+      document.getElementById("cartItems").innerHTML = items.map(it => `<div class="cart-row"><div><b>${escH(it.title)}</b><div class="muted">${Number(it.price).toLocaleString()} د.أ — ${escH(it.city)}</div></div><button type="button" class="btn btn-danger btn-sm" onclick="removeCart(${it.id})">حذف</button></div>`).join("") || `<div class="muted">سلتك فارغة.</div>`;
+      document.getElementById("cartTotal").textContent = items.length ? "المجموع: " + items.reduce((t, i) => t + Number(i.price), 0).toLocaleString() + " د.أ" : "";
+      document.getElementById("cartSend").style.display = items.length ? "" : "none";
+    }
+    function removeCart(id) { saveCart(readCart().filter(x => x !== id)); renderCart(); renderListings(); }
+    function openCart() { renderCart(); openM("cartModal"); }
+    async function sendCart() {
+      if (!me()) { closeM("cartModal"); toast("سجّل الدخول أولاً لإتمام الشراء", "err"); return openAuth("login"); }
+      if (!cloud.addOrder) return toast(offlineMsg, "err");
+      const phone = normPhone(document.getElementById("cartPhone").value);
+      if (!phone) return toast("اكتب رقم هاتف أردني صحيح (مثال: 0791234567)", "err");
+      const btn = document.getElementById("cartSend"), note = document.getElementById("cartNote").value.trim();
+      btn.disabled = true;
+      let ok = 0, bad = 0;
+      for (const it of cartList()) {
+        try {
+          await cloud.addOrder({ listingId: it.id, listingTitle: it.title, price: Number(it.price), sellerId: it.owner, buyerId: me().id, buyerName: me().name, phone, note, status: "new", createdAt: Date.now() });
+          ok++; saveCart(readCart().filter(x => x !== it.id));
+        } catch (e) { bad++; }
+      }
+      btn.disabled = false; renderCart(); renderListings();
+      if (bad) return toast("تعذّر إرسال بعض الطلبات، بقيت في السلة", "err");
+      if (ok) { closeM("cartModal"); toast("تم إرسال طلب الشراء ✅ سيتواصل معك البائع على رقمك"); }
+    }
     const waLink = p => { const d = normPhone(p); return d && d.startsWith("07") ? "https://wa.me/962" + d.slice(1) : ""; };
     function toggleSold(id) { const it = listings.find(l => l.id === id); if (!it || !canEdit(it)) return; it.sold = !it.sold; saveData(); if (cloud.on) cloud.put(it); renderListings(); }
     async function forgotPw() {
@@ -874,9 +945,11 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
           ${ownerOf(item) ? `<div class="owner-line"><i>${escH(ownerOf(item).charAt(0))}</i> ${escH(ownerOf(item))}</div>` : ""}
           ${(!item.sold && !isMine(item) && waLink(item.phone)) ? `<a class="btn btn-ghost btn-sm wa-btn" href="${waLink(item.phone)}" target="_blank" rel="noopener noreferrer">💬 واتساب</a>` : ""}
           ${(cloud.on && !isMine(item) && !item.sold) ? `<button class="btn btn-primary btn-sm buy-btn" onclick="openBuy(${item.id})">🛒 اشترِ الآن</button>` : ""}
+          ${canBuy(item) ? `<button type="button" class="btn btn-ghost btn-sm cart-btn" onclick="toggleCart(${item.id})">${readCart().includes(item.id) ? "✔️ في السلة" : "➕ أضف للسلة"}</button>` : ""}
           ${canEdit(item) ? `<div class="owner-tools"><button class="btn btn-ghost btn-sm" onclick="toggleSold(${item.id})">${item.sold ? "↩️ متاح من جديد" : "✔️ تم البيع"}</button><button class="btn btn-ghost btn-sm" onclick="openAddModal(${item.id})">✏️ تعديل</button><button class="btn btn-ghost btn-sm" onclick="openCamera(${item.id})">📷 صورة</button><button class="btn btn-ghost btn-sm" onclick="pickFile(${item.id})">🖼️ معرض</button><button class="btn btn-danger btn-sm" onclick="deleteListing(${item.id})">🗑️ حذف</button></div>` : ""}
           <button type="button" class="listing-link" onclick="shareListing(${item.id})">🔗 مشاركة</button>
         </article>`).join("") || `<div class="muted">${cloud.failed ? offlineMsg : cloud.on && !cloud.loaded ? "جارِ تحميل الإعلانات..." : "لا توجد إعلانات مطابقة."}</div>`;
+      updateCartCount();
       if (filtered.length > shown) document.getElementById("listingsGrid").insertAdjacentHTML("beforeend", `<button class="btn btn-primary more-btn" onclick="showMore()">عرض المزيد</button>`);
     }
     document.getElementById("searchInput").addEventListener("input", renderListings);

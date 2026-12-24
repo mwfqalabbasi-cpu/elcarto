@@ -3635,5 +3635,13 @@
   requestAnimationFrame(loop);
 })();
 </script>
+<button id="rotBtn" style="position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:2147483647;padding:10px 16px;border:0;border-radius:12px;background:#2563eb;color:#fff;font:700 14px system-ui">⟳ ملء الشاشة عرضياً</button>
+<script>
+(function(){var b=document.getElementById("rotBtn");
+b.onclick=function(){var e=document.documentElement,r=e.requestFullscreen||e.webkitRequestFullscreen;
+if(!r)return alert("دوّر الهاتف بعد تفعيل التدوير التلقائي");
+Promise.resolve(r.call(e)).then(function(){return screen.orientation.lock("landscape")}).catch(function(){alert("فعّل التدوير التلقائي ثم دوّر الهاتف")})};
+document.addEventListener("fullscreenchange",function(){b.style.display=document.fullscreenElement?"none":""})})();
+</script>
 </body>
 </html>

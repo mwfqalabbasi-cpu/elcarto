@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ألعاب</title>
+<style>
+:root{--bg:#f4f6fc;--card:#fff;--text:#101828;--muted:#667085;--border:#e4e7ec}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0f1e;--card:#121a30;--text:#eef2ff;--muted:#98a2b3;--border:#25304d}}
+:root[data-theme="light"]{--bg:#f4f6fc;--card:#fff;--text:#101828;--muted:#667085;--border:#e4e7ec}
+:root[data-theme="dark"]{--bg:#0a0f1e;--card:#121a30;--text:#eef2ff;--muted:#98a2b3;--border:#25304d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);background:var(--card)}
+header a{color:var(--text);text-decoration:none;font-size:1.5rem}
+h1{margin:0;font-size:1.2rem}
+main{max-width:720px;margin:auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.game{display:block;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px 10px;text-align:center;color:var(--text);text-decoration:none;font-weight:700}
+.game small{display:block;margin-top:8px;color:var(--muted);font-weight:400}
+.game{overflow-wrap:anywhere}
+.game span{display:block;font-size:2.8rem;margin-bottom:8px}
+.empty{grid-column:1/-1;text-align:center;padding:60px 10px;color:var(--muted)}
+.empty span{display:block;font-size:4rem;margin-bottom:10px}
+</style>
+</head>
+<body>
+<header><a href="index.html" aria-label="رجوع">➜</a><h1>ألعاب</h1></header>
+<main id="list"></main>
+<script>
+try { var t = localStorage.getItem("elcarto_theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+/* تظهر هنا تلقائياً ملفات الألعاب المرفوعة بجانب هذه الصفحة (apk أو zip للتنزيل، html للعب) */
+var API = "https://api.github.com/repos/mwfqalabbasi-cpu/elcarto/contents/";
+var list = document.getElementById("list");
+function say(t) { list.innerHTML = '<div class="empty"><span>🎮</span></div>'; list.firstChild.append(t); }
+function show(files) {
+  var games = files.filter(function (f) { return f.type === "file" && /\.(apk|zip|html)$/i.test(f.name) && !/^(index|games)\.html$/i.test(f.name); });
+  if (!games.length) return say("الألعاب قريباً...");
+  list.textContent = "";
+  games.forEach(function (f) {
+    var play = /\.html$/i.test(f.name), a = document.createElement("a"), i = document.createElement("span"), info = document.createElement("small");
+    a.className = "game"; a.href = encodeURIComponent(f.name); if (!play) a.setAttribute("download", f.name);
+    i.textContent = "🎮";
+    info.textContent = play ? "▶️ العب" : "⬇️ تنزيل — " + (f.size / 1048576).toFixed(1) + " MB";
+    a.append(i, f.name.replace(/\.(apk|zip|html)$/i, "").replace(/[-_]+/g, " "), info); list.appendChild(a);
+  });
+}
+function cached() { try { return JSON.parse(localStorage.getItem("elcarto_games")); } catch (e) { return null; } }
+say("جارِ التحميل...");
+fetch(API).then(function (r) { if (!r.ok) throw r.status; return r.json(); }).then(function (f) {
+  try { localStorage.setItem("elcarto_games", JSON.stringify(f)); } catch (e) {}
+  show(f);
+}).catch(function () { var c = cached(); if (c) show(c); else say("تعذّر تحميل الألعاب، حاول بعد قليل."); });
+</script>
+</body>
+</html>

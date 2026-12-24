@@ -21,6 +21,7 @@ main{max-width:720px;margin:auto;padding:16px;display:grid;grid-template-columns
 .game span{display:block;font-size:2.8rem;margin-bottom:8px}
 .empty{grid-column:1/-1;text-align:center;padding:60px 10px;color:var(--muted)}
 .empty span{display:block;font-size:4rem;margin-bottom:10px}
+.game .btn{display:block;margin-top:10px;padding:10px;border-radius:10px;background:#3b4fe0;color:#fff;text-decoration:none}
 </style>
 </head>
 <body>
@@ -36,15 +37,22 @@ function show(files) {
   var games = files.filter(function (f) { return f.type === "file" && /\.(apk|zip|html)$/i.test(f.name) && !/^(index|games)\.html$/i.test(f.name); });
   if (!games.length) return say("الألعاب قريباً...");
   list.textContent = "";
-  games.forEach(function (f) {
-    var play = /\.html$/i.test(f.name), a = document.createElement("a"), i = document.createElement("span"), info = document.createElement("small");
-    a.className = "game"; a.href = encodeURIComponent(f.name); if (!play) a.setAttribute("download", f.name);
-    i.textContent = "🎮";
-    var img = new Image(); img.alt = ""; img.style.cssText = "width:96px;height:96px;border-radius:20px";
+  var groups = {};
+  games.forEach(function (f) { var k = f.name.replace(/\.(apk|zip|html)$/i, ""); (groups[k] = groups[k] || []).push(f); });
+  Object.keys(groups).forEach(function (k) {
+    var card = document.createElement("div"), i = document.createElement("span"), img = new Image();
+    card.className = "game"; i.textContent = "🎮";
+    img.alt = ""; img.style.cssText = "width:96px;height:96px;border-radius:20px";
     img.onload = function () { i.textContent = ""; i.appendChild(img); };
-    img.src = encodeURIComponent(f.name.replace(/\.(apk|zip|html)$/i, ".png"));
-    info.textContent = play ? "▶️ العب" : "⬇️ تنزيل — " + (f.size / 1048576).toFixed(1) + " MB";
-    a.append(i, f.name.replace(/\.(apk|zip|html)$/i, "").replace(/[-_]+/g, " "), info); list.appendChild(a);
+    img.src = encodeURIComponent(k + ".png");
+    card.append(i, k.replace(/[-_]+/g, " "));
+    groups[k].forEach(function (f) {
+      var play = /\.html$/i.test(f.name), a = document.createElement("a");
+      a.className = "btn"; a.href = encodeURIComponent(f.name); if (!play) a.setAttribute("download", f.name);
+      a.textContent = play ? "▶️ العب" : "⬇️ تنزيل — " + (f.size / 1048576).toFixed(1) + " MB";
+      card.appendChild(a);
+    });
+    list.appendChild(card);
   });
 }
 function cached() { try { return JSON.parse(localStorage.getItem("elcarto_games")); } catch (e) { return null; } }

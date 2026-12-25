@@ -213,6 +213,10 @@
     .mem-row .actions{display:flex;gap:6px;flex-wrap:wrap}
     .big-box{max-width:560px}
   </style>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="description" content="Elcarto — سوق البيع والشراء في الأردن" />
+  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </head>
 <body>
   <header>
@@ -236,7 +240,7 @@
 
   <main class="container">
     <div id="verifyBar" class="verify-bar" role="alert">
-      <div>⚠️ بريد المسؤول غير مفعّل. لن تستطيع النشر أو التعديل أو فتح الإدارة قبل تفعيله.</div>
+      <div>⚠️ بريدك غير مفعّل. فعّله لإتمام الشراء (وللمسؤول: للنشر وفتح الإدارة).</div>
       <button type="button" class="btn btn-primary btn-sm" onclick="sendVerify()">📧 أرسل رابط التفعيل</button>
       <button type="button" class="btn btn-ghost btn-sm" onclick="checkVerify()">✅ فعّلت البريد</button>
       <div id="verifyMsg" class="muted"></div>
@@ -261,7 +265,7 @@
         <div id="listingsGrid" class="grid"></div>
       </section>
     </div>
-    <footer>© Elcarto Market — الإعلانات ينشرها البائعون المعتمدون والإدارة</footer>
+    <footer>© Elcarto Market — الإعلانات ينشرها البائعون المعتمدون والإدارة<br><a href="privacy.html">الخصوصية وشروط الاستخدام</a></footer>
   </main>
 
   <div id="addModal" class="modal-overlay" onclick="if(event.target === this) closeAddModal()">
@@ -867,7 +871,7 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
       const it = listings.find(l => l.id === id);
       if (!canEdit(it)) return toast("لا يمكنك حذف إعلان لا تملكه", "err");
       if (!confirm("حذف هذا الإعلان نهائياً؟")) return;
-      listings = listings.filter(l => l.id !== id); saveData(); if (cloud.on) cloud.del(id); renderListings(); toast("تم حذف الإعلان");
+      listings = listings.filter(l => l.id !== id); saveData(); if (cloud.on) cloud.del(id); renderListings(); toast("تم حذف الإعلان"); if (document.getElementById("adminModal").classList.contains("open")) renderAdmin();
     }
     let favOnly = false, shown = 20, lastView = "";
     const readFavs = () => { const f = readLS("elcarto_favs", []); return Array.isArray(f) ? f : []; };
@@ -878,7 +882,8 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
     /* ===== سلة المشتريات (محفوظة على الجهاز) ===== */
     const readCart = () => { const c = readLS("elcarto_cart", []); return Array.isArray(c) ? c : []; };
     function saveCart(c) { try { localStorage.setItem("elcarto_cart", JSON.stringify(c)); } catch (e) {} updateCartCount(); }
-    const canBuy = it => !!(cloud.on && it && it.owner && !it.sold && !isMine(it));
+    const isOrdered = id => { const u = me(); return !!u && (cloud.orders || []).some(o => o.buyerId === u.id && Number(o.listingId) === id && o.status !== "cancelled"); };
+    const canBuy = it => !!(cloud.on && it && it.owner && !it.sold && !isMine(it) && !isOrdered(it.id));
     const cartList = () => readCart().map(id => listings.find(l => l.id === id)).filter(canBuy);
     function updateCartCount() {
       const n = cloud.loaded ? cartList().length : readCart().length;
@@ -921,6 +926,8 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
     async function sendCart() {
       if (!me()) { closeCart(); toast("سجّل الدخول أولاً لإتمام الشراء", "err"); return openAuth("login"); }
       if (!cloud.addOrder) return toast(offlineMsg, "err");
+      let verified = false; try { verified = await cloud.verified(); } catch (e) { return toast(offlineMsg, "err"); }
+      if (!verified) { closeCart(); document.getElementById("verifyBar").style.display = "block"; window.scrollTo(0, 0); sendVerify(); return toast("فعّل بريدك أولاً لإتمام الشراء", "err"); }
       const phone = normPhone(document.getElementById("cartPhone").value);
       if (!phone) return toast("اكتب رقم هاتف أردني صحيح (مثال: 0791234567)", "err");
       const btn = document.getElementById("cartSend"), note = document.getElementById("cartNote").value.trim();
@@ -985,6 +992,8 @@ Claude أو Gemini API Key (اختياري)|Claude or Gemini API key (optional)|
           ${ownerOf(item) ? `<div class="owner-line"><i>${escH(ownerOf(item).charAt(0))}</i> ${escH(ownerOf(item))}</div>` : ""}
           ${(!item.sold && !isMine(item) && waLink(item.phone)) ? `<a class="btn btn-ghost btn-sm wa-btn" href="${waLink(item.phone)}" target="_blank" rel="noopener noreferrer">💬 واتساب</a>` : ""}
           ${canBuy(item) ? `<button type="button" class="btn btn-sm cart-btn${readCart().includes(item.id) ? " in" : ""}" onclick="addToCart(${item.id})">${readCart().includes(item.id) ? "✔️ في السلة" : "🛒 أضف إلى السلة"}</button>` : ""}
+          ${isOrdered(item.id) && !isMine(item) ? `<div class="sold-tag">✅ تم الطلب</div>` : ""}
+          ${cloud.on && !isMine(item) ? `<button type="button" class="listing-link" onclick="reportListing(${item.id})">🚩 إبلاغ</button>` : ""}
           ${canEdit(item) ? `<div class="owner-tools"><button class="btn btn-ghost btn-sm" onclick="toggleSold(${item.id})">${item.sold ? "↩️ متاح من جديد" : "✔️ تم البيع"}</button><button class="btn btn-ghost btn-sm" onclick="openAddModal(${item.id})">✏️ تعديل</button><button class="btn btn-ghost btn-sm" onclick="openCamera(${item.id})">📷 صورة</button><button class="btn btn-ghost btn-sm" onclick="pickFile(${item.id})">🖼️ معرض</button><button class="btn btn-danger btn-sm" onclick="deleteListing(${item.id})">🗑️ حذف</button></div>` : ""}
           <button type="button" class="listing-link" onclick="shareListing(${item.id})">🔗 مشاركة</button>
         </article>`).join("") || `<div class="muted">${cloud.failed ? offlineMsg : cloud.on && !cloud.loaded ? "جارِ تحميل الإعلانات..." : "لا توجد إعلانات مطابقة."}</div>`;
@@ -2929,22 +2938,39 @@ ${String(local.text || '').slice(0, 1200)}`;
     const openM = id => document.getElementById(id).classList.add("open");
     const closeM = id => document.getElementById(id).classList.remove("open");
         function needType() { toast("نشر الإعلانات متاح للبائعين والمسؤولين فقط", "err"); }
-    const ST = { new: "🕓 قيد الانتظار", accepted: "✅ مقبول", rejected: "❌ مرفوض" };
+    const ST = { new: "🕓 قيد الانتظار", accepted: "✅ مقبول", rejected: "❌ مرفوض", cancelled: "🚫 ملغي" };
+    let orderFilter = "all";
+    function setOrderFilter(f) { orderFilter = f; renderOrders(); }
+    function cancelOrder(id) { if (confirm("إلغاء هذا الطلب؟")) setOrder(id, "cancelled"); }
+    function deleteOrder(id) { if (confirm("حذف هذا الطلب نهائياً؟ سيستطيع المشتري إرساله من جديد.")) cloud.delOrder(id).then(() => toast("تم حذف الطلب")).catch(() => toast("تعذّر حذف الطلب", "err")); }
+    function reportListing(id) {
+      if (!me()) return openAuth("login");
+      if (!cloud.addReport) return toast(offlineMsg, "err");
+      const reason = (prompt("ما سبب الإبلاغ عن هذا الإعلان؟") || "").trim().slice(0, 300);
+      if (reason.length < 3) return;
+      cloud.addReport({ listingId: id, reporterId: me().id, reason, createdAt: Date.now() }).then(() => toast("وصل بلاغك، شكراً")).catch(e => toast(e && e.code === "permission-denied" ? "سبق أن أبلغت عن هذا الإعلان" : "تعذّر إرسال البلاغ", "err"));
+    }
+    function dismissReport(id) { cloud.delReport(id).catch(() => toast("تعذّر حذف البلاغ", "err")); }
+    function showReported(id) { closeM("adminModal"); focusListing(id); }
     function orderCard(o, who, act) {
       const tel = String(o.phone || "").replace(/[^\d+]/g, "");
       return `<div class="ord"><div class="ord-top"><b>${escH(o.listingTitle)}</b><span class="pill">${ST[o.status] || ""}</span></div>
         <div class="muted">${Number(o.price).toLocaleString()} د.أ — ${new Date(o.createdAt || Date.now()).toLocaleDateString("ar")}</div>
-        ${who === "buyer" ? `<div>👤 المشتري: ${escH(o.buyerName)} — 📞 <a href="tel:${escH(tel)}">${escH(o.phone)}</a></div>` : ""}
+        ${who === "buyer" ? `<div>👤 المشتري: ${escH(o.buyerName)} — 📞 <a href="tel:${escH(tel)}">${escH(o.phone)}</a>${waLink(o.phone) ? ` — <a href="${waLink(o.phone)}" target="_blank" rel="noopener noreferrer">💬 واتساب</a>` : ""}</div>` : ""}
         ${o.note ? `<div class="muted">📝 ${escH(o.note)}</div>` : ""}
-        ${act && o.status === "new" ? `<div class="ord-act"><button class="btn btn-primary btn-sm" onclick="setOrder(this.dataset.id,'accepted')" data-id="${escH(o.id)}">قبول</button><button class="btn btn-danger btn-sm" onclick="setOrder(this.dataset.id,'rejected')" data-id="${escH(o.id)}">رفض</button></div>` : ""}</div>`;
+        ${act && o.status === "new" ? `<div class="ord-act"><button class="btn btn-primary btn-sm" onclick="setOrder(this.dataset.id,'accepted')" data-id="${escH(o.id)}">قبول</button><button class="btn btn-danger btn-sm" onclick="setOrder(this.dataset.id,'rejected')" data-id="${escH(o.id)}">رفض</button></div>` : ""}
+        ${me() && o.buyerId === me().id && o.status === "new" ? `<div class="ord-act"><button class="btn btn-ghost btn-sm" onclick="cancelOrder(this.dataset.id)" data-id="${escH(o.id)}">إلغاء طلبي</button></div>` : ""}
+        ${me() && o.sellerId === me().id ? `<div class="ord-act"><button class="btn btn-danger btn-sm" onclick="deleteOrder(this.dataset.id)" data-id="${escH(o.id)}">🗑️ حذف الطلب</button></div>` : ""}</div>`;
     }
     function setOrder(id, st) { if (cloud.setOrderStatus) cloud.setOrderStatus(id, st).catch(() => toast("تعذّر تحديث الطلب", "err")); }
     function renderOrders() {
       const box = document.getElementById("ordersBody"); if (!box) return;
       const u = me(); if (!u) { box.innerHTML = `<div class="muted">سجّل الدخول لعرض طلباتك.</div>`; return; }
       const incoming = cloud.orders.filter(o => o.sellerId === u.id), mine = cloud.orders.filter(o => o.buyerId === u.id);
-      box.innerHTML = `<div class="sec-h">📥 طلبات واردة على إعلاناتي (${incoming.length})</div>` + (incoming.map(o => orderCard(o, "buyer", true)).join("") || `<div class="muted">لا توجد طلبات واردة.</div>`) +
-        `<div class="sec-h">🛒 طلباتي كمشتري (${mine.length})</div>` + (mine.map(o => orderCard(o, "seller", false)).join("") || `<div class="muted">لم ترسل أي طلب شراء بعد.</div>`);
+      const all = incoming.concat(mine), match = o => orderFilter === "all" || o.status === orderFilter;
+      const tabs = `<div class="ord-act">` + [["all", "الكل"], ["new", "جديد"], ["accepted", "مقبول"], ["rejected", "مرفوض"], ["cancelled", "ملغي"]].map(([k, t]) => `<button class="btn btn-sm ${orderFilter === k ? "btn-primary" : "btn-ghost"}" onclick="setOrderFilter('${k}')">${t} (${all.filter(o => k === "all" || o.status === k).length})</button>`).join("") + `</div>`;
+      box.innerHTML = tabs + `<div class="sec-h">📥 طلبات واردة على إعلاناتي (${incoming.length})</div>` + (incoming.filter(match).map(o => orderCard(o, "buyer", true)).join("") || `<div class="muted">لا توجد طلبات واردة.</div>`) +
+        `<div class="sec-h">🛒 طلباتي كمشتري (${mine.length})</div>` + (mine.filter(match).map(o => orderCard(o, "seller", false)).join("") || `<div class="muted">لم ترسل أي طلب شراء بعد.</div>`);
       if (document.getElementById("adminModal").classList.contains("open")) renderAdmin();
     }
     function openOrders() { renderOrders(); openM("ordersModal"); }
@@ -2964,12 +2990,13 @@ ${String(local.text || '').slice(0, 1200)}`;
           return `<div class="mem-row"><div><b>${escH(m.name)}</b> ${self ? '<span class="pill">أنت</span>' : ""} ${adm || (self && cloud.isOwner) ? '<span class="pill role-admin">🛡️ مسؤول</span>' : cloud.sellers.includes(m.id) ? '<span class="pill role-seller">🏪 بائع</span>' : '<span class="pill">🛒 مشتري</span>'}</div>
             <div class="actions">${(!adm && !self) ? `<button class="btn ${cloud.sellers.includes(m.id) ? "btn-ghost" : "btn-primary"} btn-sm" onclick="toggleSeller(this.dataset.id)" data-id="${escH(m.id)}">${cloud.sellers.includes(m.id) ? "سحب رتبة البائع" : "جعله بائعاً"}</button>` : ""}${(cloud.isOwner && !self && !String(m.email || "").toLowerCase().includes(OWNER_EMAIL)) ? `<button class="btn ${cloud.admins.includes(m.id) ? "btn-danger" : "btn-primary"} btn-sm" onclick="toggleAdmin(this.dataset.id)" data-id="${escH(m.id)}">${cloud.admins.includes(m.id) ? "إزالة الإدارة" : "جعله مسؤولاً"}</button>` : ""}${(!self && !adm) ? `<button class="btn btn-danger btn-sm" onclick="deleteMember(this.dataset.id)" data-id="${escH(m.id)}">🗑️ حذف الحساب</button>` : ""}</div></div>`;
         }).join("") || `<div class="muted">لا يوجد أعضاء مطابقون.</div>`) +
+        `<div class="sec-h">🚩 البلاغات (${(cloud.reports || []).length})</div>` + ((cloud.reports || []).map(r => { const l = listings.find(x => x.id === Number(r.listingId)); return `<div class="ord"><b>${escH(l ? l.title : "إعلان محذوف")}</b><div class="muted">${escH(r.reason)}</div><div class="ord-act">${l ? `<button class="btn btn-ghost btn-sm" onclick="showReported(${l.id})">عرض</button><button class="btn btn-danger btn-sm" onclick="deleteListing(${l.id})">حذف الإعلان</button>` : ""}<button class="btn btn-ghost btn-sm" onclick="dismissReport(this.dataset.id)" data-id="${escH(r.id)}">تجاهل البلاغ</button></div></div>`; }).join("") || `<div class="muted">لا توجد بلاغات.</div>`) +
         `<div class="sec-h">📦 كل الطلبات (${cloud.orders.length})</div>` + (cloud.orders.map(o => orderCard(o, "buyer", true)).join("") || `<div class="muted">لا توجد طلبات.</div>`);
     }
     function deleteMember(uid) {
       const m = (cloud.members || []).find(x => x.id === uid) || users.find(x => x.id === uid);
       if (!isAdmin() || !cloud.delMember || !m || isAdminMember(m) || uid === me().id) return toast("لا يمكن حذف هذا الحساب", "err");
-      if (!confirm(`حذف حساب "${m.name}" نهائياً؟ سيُحذف من الأعضاء وتُحذف طلباته ويُطرد فوراً إن كان متصلاً.`)) return;
+      if (!confirm(`حذف حساب "${m.name}" نهائياً؟ سيُحذف من الأعضاء وتُحذف إعلاناته وطلباته ويُطرد فوراً إن كان متصلاً.`)) return;
       cloud.delMember(uid).then(() => toast("تم حذف الحساب")).catch(e => toast(e && e.code === "permission-denied" ? "قواعد Firebase تمنع الحذف: انشر ملف firestore.rules" : "تعذّر حذف الحساب (" + ((e && e.code) || "خطأ") + ")", "err"));
     }
     function openAdmin() { adminQ = ""; renderAdmin(); openM("adminModal"); }
@@ -3037,6 +3064,7 @@ ${String(local.text || '').slice(0, 1200)}`;
             cloud.user = { id: c.user.uid, name }; session = c.user.uid;
             await F.setDoc(F.doc(db, "members", c.user.uid), { name, email: c.user.email, accountType: "buyer", createdAt: Date.now(), lastLogin: Date.now(), lastSeen: Date.now(), online: true });
             await F.setDoc(F.doc(db, "public_members", c.user.uid), pubProfile(name, true));
+            A.sendEmailVerification(c.user).catch(() => {});
           } else {
             const c = await A.signInWithEmailAndPassword(auth, email, pw);
             cloud.user = { id: c.user.uid, name: c.user.displayName || "عضو" }; session = c.user.uid;
@@ -3056,19 +3084,26 @@ ${String(local.text || '').slice(0, 1200)}`;
         document.addEventListener("visibilitychange", () => { if (!document.hidden) beat(); });
         cloud.put = item => { const { id, ...rest } = item; F.setDoc(F.doc(db, "listings", String(id)), { id, ...rest }).catch(() => toast("تعذّر حفظ الإعلان على الخادم", "err")); };
         cloud.del = id => F.deleteDoc(F.doc(db, "listings", String(id))).catch(() => toast("تعذّر حذف الإعلان", "err"));
-                cloud.addOrder = o => F.addDoc(F.collection(db, "orders"), o);
+                cloud.addOrder = o => F.setDoc(F.doc(db, "orders", o.buyerId + "_" + o.listingId), o);
+        cloud.delOrder = id => F.deleteDoc(F.doc(db, "orders", id));
+        cloud.addReport = r => F.setDoc(F.doc(db, "reports", r.reporterId + "_" + r.listingId), r);
+        cloud.delReport = id => F.deleteDoc(F.doc(db, "reports", id));
         cloud.setOrderStatus = (id, st) => F.updateDoc(F.doc(db, "orders", id), { status: st });
         cloud.setAdmin = (uid, name, on) => on ? F.setDoc(F.doc(db, "admins", uid), { name, addedAt: Date.now() }) : F.deleteDoc(F.doc(db, "admins", uid));
         cloud.setSeller = (uid, name, on) => on ? F.setDoc(F.doc(db, "sellers", uid), { name, addedAt: Date.now(), by: auth.currentUser.uid }) : F.deleteDoc(F.doc(db, "sellers", uid));
         cloud.delMember = async uid => {
           await F.deleteDoc(F.doc(db, "sellers", uid));
+          const ads = await F.getDocs(F.query(F.collection(db, "listings"), F.where("owner", "==", uid)));
+          await Promise.all(ads.docs.map(d => F.deleteDoc(d.ref)));
           await F.setDoc(F.doc(db, "deleted", uid), { at: Date.now(), by: auth.currentUser.uid });
           await F.deleteDoc(F.doc(db, "members", uid));
           await F.deleteDoc(F.doc(db, "public_members", uid)).catch(() => {});
           try { const sn = await F.getDocs(F.query(F.collection(db, "orders"), F.where("buyerId", "==", uid))); await Promise.all(sn.docs.map(d => F.deleteDoc(d.ref))); } catch (e) {}
         };
-        let adminUnsub = null, orderUnsubs = [], delUnsub = null, memUnsub = null, pubMemUnsub = null, sellerUnsub = null;
+        let adminUnsub = null, orderUnsubs = [], delUnsub = null, memUnsub = null, pubMemUnsub = null, sellerUnsub = null, repUnsub = null;
         const syncMemberSub = () => {
+          if (isAdmin()) { if (!repUnsub) repUnsub = F.onSnapshot(F.collection(db, "reports"), snap => { cloud.reports = snap.docs.map(d => ({ id: d.id, ...d.data() })); if (document.getElementById("adminModal").classList.contains("open")) renderAdmin(); }, () => {}); }
+          else if (repUnsub) { repUnsub(); repUnsub = null; cloud.reports = []; }
           if (isAdmin()) {
             if (!memUnsub) memUnsub = F.onSnapshot(F.collection(db, "members"), snap => { members = snap.docs.map(d => ({ id: d.id, ...d.data() })); refreshMembers(); }, () => {});
           } else if (memUnsub) { memUnsub(); memUnsub = null; members = []; }
@@ -3077,7 +3112,7 @@ ${String(local.text || '').slice(0, 1200)}`;
         const mergeOrders = () => {
           const mp = new Map(); Object.values(orderParts).flat().forEach(o => mp.set(o.id, o));
           cloud.orders = [...mp.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-          renderUser(); renderOrders(); if (document.getElementById("adminModal").classList.contains("open")) renderAdmin();
+          renderUser(); renderOrders(); renderListings(); if (document.getElementById("cartPage").classList.contains("open")) renderCart(); if (document.getElementById("adminModal").classList.contains("open")) renderAdmin();
         };
         const startOrders = () => {
           orderUnsubs.forEach(f => f()); orderUnsubs = []; for (const k in orderParts) delete orderParts[k]; cloud.orders = [];
@@ -3097,6 +3132,7 @@ ${String(local.text || '').slice(0, 1200)}`;
           if (pubMemUnsub) { pubMemUnsub(); pubMemUnsub = null; }
           if (sellerUnsub) { sellerUnsub(); sellerUnsub = null; }
           cloud.sellers = [];
+          if (repUnsub) { repUnsub(); repUnsub = null; } cloud.reports = [];
           members = []; pubMembers = []; cloud.membersLoaded = false;
           if (u) pubMemUnsub = F.onSnapshot(F.collection(db, "public_members"), snap => { pubMembers = snap.docs.map(d => ({ id: d.id, ...d.data() })); cloud.membersLoaded = true; refreshMembers(); }, () => {});
           else refreshMembers();

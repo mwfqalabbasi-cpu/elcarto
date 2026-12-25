@@ -34,7 +34,7 @@ var API = "https://api.github.com/repos/mwfqalabbasi-cpu/elcarto/contents/";
 var list = document.getElementById("list");
 function say(t) { list.innerHTML = '<div class="empty"><span>🎮</span></div>'; list.firstChild.append(t); }
 function show(files) {
-  var games = files.filter(function (f) { return f.type === "file" && /\.(apk|zip|html)$/i.test(f.name) && !/^(index|games)\.html$/i.test(f.name); });
+  var games = files.filter(function (f) { return f.type === "file" && /\.(apk|zip|html)$/i.test(f.name) && !/^(index|games|privacy)\.html$/i.test(f.name); });
   if (!games.length) return say("الألعاب قريباً...");
   list.textContent = "";
   var groups = {};

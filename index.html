@@ -3164,5 +3164,47 @@ ${String(local.text || '').slice(0, 1200)}`;
       }
     }
   </script>
+<style>
+.bnav{position:fixed;bottom:0;inset-inline:0;z-index:60;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--border);padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px))}
+.bnav button{position:relative;background:none;border:0;color:var(--muted);font:inherit;font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.bnav svg{width:26px;height:26px}.bnav .on{color:var(--primary);font-weight:800}
+.bnav b{position:absolute;top:-4px;inset-inline-start:52%;min-width:19px;height:19px;border-radius:10px;background:#f4511e;color:#fff;font-size:.7rem;line-height:19px}
+.bnav b[hidden]{display:none}
+.bsheet{position:fixed;inset-inline:0;bottom:calc(62px + env(safe-area-inset-bottom,0px));max-height:65vh;overflow:auto;z-index:59;background:var(--surface);color:var(--text);border-top:1px solid var(--border);border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.25);padding:16px;display:none;grid-template-columns:1fr 1fr;gap:8px}
+.bsheet.open{display:grid}.bsheet>.actions{grid-column:1/-1;flex-wrap:wrap}
+.cart-fab{display:none!important}.ai-fab{bottom:84px}.ai-panel{bottom:156px;max-height:calc(100vh - 175px)}
+.toast{bottom:84px}.cart-page{bottom:calc(62px + env(safe-area-inset-bottom,0px))}.cart-page .cp-bar{padding-bottom:10px}footer{padding-bottom:110px}
+</style>
+<div id="bsheet" class="bsheet"></div>
+<nav class="bnav" id="bnav" aria-label="التنقل"><button type="button" data-t="shop" class=on><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg><span>المتجر</span></button><button type="button" data-t="cats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h9M3 12h6M3 18h9M16 14a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm3-1l3 3"/></svg><span>الفئات</span></button><button type="button" data-t="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4L3 11l7 3 3 7zM10 14l5-5"/></svg><span>الأحدث</span></button><button type="button" data-t="cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h3l2.5 12h11L21 7H6M9 20h.01M17 20h.01"/></svg><span>السلة</span><b id=bnCount hidden></b></button><button type="button" data-t="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span>أنا</span></button></nav>
+<script>
+(function(){
+  const nav=document.getElementById("bnav"), sheet=document.getElementById("bsheet"), badge=document.getElementById("bnCount"), src=document.getElementById("cartCount");
+  const mark=t=>nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  const close=()=>sheet.classList.remove("open");
+  const sync=()=>{badge.textContent=src.textContent;badge.hidden=!Number(src.textContent)};
+  const cp=document.getElementById("cartPage");
+  new MutationObserver(()=>mark(cp.classList.contains("open")?"cart":"shop")).observe(cp,{attributes:true,attributeFilter:["class"]});
+  new MutationObserver(sync).observe(src,{childList:true,characterData:true,subtree:true}); sync();
+  const home=()=>{favOnly=false;mineOnly=false;catFilter="all";document.getElementById("searchInput").value="";renderListings()};
+  const add=(text,fn)=>{const b=document.createElement("button");b.type="button";b.className="btn btn-ghost";b.textContent=text;b.onclick=()=>{close();fn()};sheet.appendChild(b)};
+  nav.addEventListener("click",e=>{
+    const b=e.target.closest("button"); if(!b)return; const t=b.dataset.t, was=sheet.dataset.t===t&&sheet.classList.contains("open");
+    close(); if(was)return;
+    if(t==="cart")return openCart();
+    if(document.getElementById("cartPage").classList.contains("open"))closeCart();
+    if(t==="me"&&!me())return openAuth("login");
+    mark(t);
+    if(t==="shop"){home();window.scrollTo({top:0,behavior:"smooth"});return}
+    if(t==="new"){home();document.getElementById("sortBy").selectedIndex=0;renderListings();document.querySelector(".listings-card").scrollIntoView({behavior:"smooth"});return}
+    sheet.innerHTML="";sheet.dataset.t=t;
+    if(t==="cats"){add("الكل",()=>setCat("all"));[...new Set(MAIN_CATS.concat(listings.map(l=>l.cat)))].forEach(c=>add(c,()=>setCat(c)))}
+    else{sheet.innerHTML=document.getElementById("userArea").innerHTML;add("⭐ إعلاناتي",()=>{if(!mineOnly)setMine();document.querySelector(".listings-card").scrollIntoView()});add("❤️ المفضلة",()=>{if(!favOnly)setFavs();document.querySelector(".listings-card").scrollIntoView()});add("⚙️ الإعدادات",openSiteSettings)}
+    sheet.classList.add("open");
+  });
+  document.addEventListener("click",e=>{if(!nav.contains(e.target)&&!sheet.contains(e.target))close()});
+  sheet.addEventListener("click",e=>{if(e.target.closest("button"))close()});
+})();
+</script>
 </body>
 </html>

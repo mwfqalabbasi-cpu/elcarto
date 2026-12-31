@@ -3206,6 +3206,25 @@ ${String(local.text || '').slice(0, 1200)}`;
   sheet.addEventListener("click",e=>{if(e.target.closest("button"))close()});
 })();
 </script>
-<div style="text-align:center;font-size:.75rem;color:var(--muted);padding:0 0 90px;margin-top:-90px">نسخة 3</div>
+<div style="text-align:center;font-size:.75rem;color:var(--muted);padding:0 0 90px;margin-top:-90px">نسخة 4</div>
+<style>
+#listingsGrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important;gap:8px!important;align-items:start}
+#listingsGrid>:not(.listing){grid-column:1/-1}
+#listingsGrid .listing{border-radius:12px;padding-bottom:8px;gap:5px;cursor:pointer;min-width:0}
+#listingsGrid .listing>*:not(.photo-wrap):not(.photo-empty){margin:0 8px}
+#listingsGrid .photo-wrap{aspect-ratio:3/4}
+#listingsGrid .listing:not(.full):not(.highlight)>*:not(.photo-wrap):not(.photo-empty):not(strong):not(.listing-price):not(.cart-btn):not(.sold-tag){display:none}
+#listingsGrid .listing:not(.full):not(.highlight) strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.9rem;font-weight:600}
+#listingsGrid .listing-price{color:#f4511e;font-size:1.15rem}
+#listingsGrid .cart-btn{padding:7px;font-size:.82rem}
+#listingsGrid .listing.full,#listingsGrid .listing.highlight{grid-column:1/-1}
+.listings-card{padding-inline:8px!important}
+</style>
+<script>
+document.getElementById("listingsGrid").addEventListener("click",function(e){
+  if(e.target.closest("button,a,.photo-wrap"))return;
+  const card=e.target.closest(".listing"); if(card)card.classList.toggle("full");
+});
+</script>
 </body>
 </html>
